@@ -103,6 +103,8 @@ All numbers refer to a **fixed T-shaped geometry with water O–CO₂ C distance
 
 The [research-note GIF](../results/approach_static_scan.gif) plays the sampled coordinates **in order from far to near**. Each frame is an independent `SP` calculation. A real collision calculation needs initial **velocities and time steps**, then propagates atomic positions through **molecular dynamics (MD)**. See the [ORCA MD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html). The video's playback speed is not a physical molecular speed or elapsed time.
 
+The [actual DFT-MD video in this repository](../results/aimd_collision.mp4) takes that next step. The key relations are `force = −position gradient of energy` and `force = mass × acceleration`. After setting initial velocities, ORCA calculates forces at the current atomic geometry every `0.5 fs`, and Python updates positions and velocities from those forces. The approach and subsequent motion are thus **outcomes of the initial conditions and calculated forces**, not a prescribed path. Read the [time series of distance and energy](../results/aimd_collision_plot.png) to see speed and potential energy change together. This remains one short vacuum collision, not an average over a thermal ensemble.
+
 ## Sources
 
 - [ORCA 7.0: Boys–Bernardi counterpoise and ghost atoms](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)

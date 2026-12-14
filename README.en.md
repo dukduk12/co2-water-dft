@@ -6,7 +6,7 @@
 
 `ORCA 7.0.0` · `B3LYP-D4` · `def2-SVP / TZVP / TZVPD` · `Boys–Bernardi CP` · `Python` · `Matplotlib`
 
-**Current conclusion** · For the fixed T-shaped geometry with `def2-TZVPD`, the lowest sampled CP-corrected point is `R = 2.8 Å`, `−10.886 kJ/mol`. Pushing the molecules closer is repulsive; their interaction energy approaches zero as they separate.
+**Current conclusion** · For the fixed T-shaped geometry with `def2-TZVPD`, the lowest sampled CP-corrected point is `R = 2.8 Å`, `−10.886 kJ/mol`. In a separate actual DFT-MD collision, the molecules reached a closest distance of `1.749 Å` at `43 fs` and moved apart. These answer different questions.
 
 [Theory from the beginning](theory/README.en.md) · [한국어](README.md) · [Corrected curve CSV](results/cp_curve.csv) · [Approach video MP4](results/approach_static_scan.mp4) · [Calculation code](scan_cp_curve.py)
 
@@ -14,13 +14,14 @@
 
 ## 1. What we tested
 
-We examine the **noncovalent interaction** between one H₂O and one CO₂ molecule in a small model. The work goes beyond checking that ORCA runs by testing three connected questions:
+We examine the **noncovalent interaction** between one H₂O and one CO₂ molecule in a small model. The work goes beyond checking that ORCA runs by testing four connected questions:
 
 1. **Distance:** Does the approach show an attractive region and short-range repulsion?
 2. **Orientation:** At the same distance, does it matter whether a CO₂ O or its C faces the water O?
 3. **Reliability:** How much does a small basis and basis-set superposition error (BSSE) exaggerate the T-shaped well, and how does its counterpoise-corrected curve change?
+4. **Actual motion:** Given an initial approach speed, how close do the molecules get over time, and do they move apart again?
 
-The model contains **one molecule of each kind**, in vacuum, neutral and singlet, with specified internal geometries and orientations. These are **static electronic-structure calculations**. The model does not include a Cu-BTC crystal, many molecules in a real gas or solution, or adsorption uptake as a function of temperature and pressure.
+All experiments contain **one molecule of each kind**, in vacuum, neutral and singlet. The energy curves are **static electronic-structure calculations** at specified geometries and orientations; the final collision experiment is **time-dependent DFT-MD** of the same six atoms. The model does not include a Cu-BTC crystal, many molecules in a real gas or solution, or adsorption uptake as a function of temperature and pressure.
 
 ## 2. Theory and energy definitions
 
@@ -31,7 +32,7 @@ Before correction: V(R) = E(water+CO₂; R) − E(water) − E(CO₂)
 After CP: V_CP(R) = E(water+CO₂; R) − E(water | ghost CO₂) − E(CO₂ | ghost water)
 ```
 
-We hold the monomers' internal geometries fixed, vary the water O–CO₂ C distance `R`, and run a **separate single-point (SP) calculation at each sample**. `V < 0` means the combined arrangement has lower calculated energy than the isolated monomers under those settings. The low region produced by attraction and short-range repulsion is an **energy well**. Its minimum balances radial force **at that fixed orientation**; it does not mean a molecule sits motionless there at finite temperature. The [beginner's theory guide](theory/README.en.md) explains basis sets, BSSE, ghost atoms, and CP from the start.
+For the static energy curves, we hold the monomers' internal geometries fixed, vary the water O–CO₂ C distance `R`, and run a **separate single-point (SP) calculation at each sample**. `V < 0` means the combined arrangement has lower calculated energy than the isolated monomers under those settings. The low region produced by attraction and short-range repulsion is an **energy well**. Its minimum balances radial force **at that fixed orientation**; it does not mean a molecule sits motionless there at finite temperature. The [beginner's theory guide](theory/README.en.md) explains basis sets, BSSE, ghost atoms, and CP from the start.
 
 ## 3. Cumulative calculation record
 
@@ -42,8 +43,9 @@ We hold the monomers' internal geometries fixed, vary the water O–CO₂ C dist
 | Orientation comparison | Hold water H away; rotate CO₂ between end-on and T-shaped. Both curves use **water O–CO₂ C** distance | [Two curves](results/orientation_scan.png), [CSV](results/orientation_scan.csv) |
 | Basis and BSSE | At one T-shaped geometry, `R = 2.70 Å`, compare `def2-SVP`, `def2-TZVP`, and `def2-TZVPD` before and after CP | [Comparison figure](results/bsse_basis.png), [CSV](results/bsse_basis.csv) |
 | **T-shaped CP curve** | Apply `def2-TZVPD` and CP across several distances in that orientation | [Curve above](results/cp_curve.png), [CSV](results/cp_curve.csv), [approach video](results/approach_static_scan.mp4) |
+| **Actual DFT molecular dynamics** | Set an initial separation and approach velocity; propagate all atoms in time using ORCA forces | [MD video](results/aimd_collision.mp4), [XYZ trajectory](results/aimd_collision.xyz), [time-series CSV](results/aimd_collision.csv) |
 
-Before comparing numbers across rows, check whether the **distance definition, water orientation, and basis set** are the same. The main conclusion uses the **same T-shaped arrangement** in the last two records.
+Before comparing numbers across rows, check whether the **distance definition, water orientation, basis set, and static-versus-MD calculation** are the same. Compare the basis and CP effects at **identical fixed T-shaped coordinates**; read MD as a separate time-dependent motion.
 
 ## 4. Observations
 
@@ -89,15 +91,27 @@ The apparent motion of CO₂ toward water **plays the sampled geometries in sequ
 
 Each frame follows the same recipe: **fix the water coordinates → translate all of CO₂ to distance `R` → calculate the complex, water with ghost CO₂, and CO₂ with ghost water → plot the CP energy**. We repeat this for several distances and play those geometries in order. No atoms are launched and no post-collision trajectory is predicted. [Time integration in actual MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html) is a separate calculation.
 
-## 6. Conclusion and open questions
+## 6. Actual molecular dynamics: what happens after impact?
 
-**Conclusion** · Short-range repulsion and an intermediate-distance energy well remain after CP correction for this fixed T-shaped arrangement. The lowest `def2-TZVPD` sampled point is `R = 2.8 Å`, `−10.886 kJ/mol`; CP makes binding `0.216 kJ/mol` less favorable there. This is a conclusion about an **electronic-energy curve under the stated conditions**, not evidence that two molecules collide and stop at that distance or that Cu-BTC adsorbs CO₂ with this energy.
+![Water–CO₂ trajectory propagated with ORCA DFT forces](results/aimd_collision.gif)
 
-**Limitations** · Internal monomer geometries and the T-shaped orientation are fixed. The three-basis comparison was done at one `R = 2.70 Å` point; the CP curve uses only `def2-TZVPD`. We did not scan all rotation angles, reoptimize geometry, calculate vibrations or zero-point energy, include temperature and entropy or solvent, test other functionals, or statistically sample many molecules. These numbers are neither experimental adsorption heats nor Cu-BTC CO₂ uptake predictions.
+[Open MP4 video](results/aimd_collision.mp4) · [Time-series plot](results/aimd_collision_plot.png) · [MD source](run_aimd_collision.py) · [Animation source](animate_aimd_collision.py)
+
+Unlike the static distance scan above, this video shows **atomic positions obtained by physical time integration**. The initial water O–CO₂ C distance is `3.2 Å`, the relative approach speed is `0.04 Å/fs` (`4,000 m/s`), and the total initial momentum is zero. Every `0.5 fs`, ORCA calculates a fresh `B3LYP-D4/def2-SVP` energy **gradient**. Python takes its negative as the **force** and advances all six atomic positions and velocities using velocity-Verlet. This is a vacuum `NVE` run without a thermostat. The displayed atoms are an `x–z` projection of the calculated coordinates; the time axis is in computed femtoseconds regardless of video playback speed. [ORCA on MD and time integration](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
+
+**Observation** · Across `121` frames (`0–60 fs`), the water O–CO₂ C distance changed as `3.200 Å → 1.749 Å (43.0 fs) → 2.132 Å (60.0 fs)`. With this initial speed, the molecules approached, repelled, and separated. At closest approach, potential energy was `+98.460 kJ/mol` above its initial value, while kinetic energy fell from `102.260` to `3.723 kJ/mol`. The approach halted as kinetic energy was converted into potential energy. The **largest absolute total-energy change was `0.090 kJ/mol`** over the trajectory, about `0.09%` of the initial kinetic energy, which checks numerical energy conservation for this time step.
+
+MD potential energy is the **uncorrected DFT energy at moving atomic coordinates**. Do not directly overlay its numerical values with the fixed-geometry, `def2-TZVPD`, CP-corrected curve above. This short trajectory with one initial orientation and velocity is not a collision probability or an equilibrium adsorption calculation.
+
+## 7. Conclusion and open questions
+
+**Conclusion** · Short-range repulsion and an intermediate-distance energy well remain after CP correction for this fixed T-shaped arrangement. The lowest `def2-TZVPD` sampled point is `R = 2.8 Å`, `−10.886 kJ/mol`; CP makes binding `0.216 kJ/mol` less favorable there. In actual DFT-MD, two molecules approaching quickly reached `1.749 Å` and then repelled. The **well bottom** is the lowest energy along a fixed-geometry coordinate; the **collision turning point** depends on initial kinetic energy and time-dependent forces. They need not coincide. Neither result predicts Cu-BTC uptake.
+
+**Limitations** · The static scans fix monomer geometries and the T-shaped orientation. The three-basis comparison was done at one `R = 2.70 Å` point; the CP curve uses only `def2-TZVPD`. MD allows all atoms to move, but represents one fast initial collision at `def2-SVP` without CP correction. We did not scan all angles, calculate equilibrium vibrations or zero-point energy, include temperature and entropy or solvent, test other functionals, or statistically sample many collisions. These numbers are neither experimental adsorption heats nor Cu-BTC CO₂ uptake predictions.
 
 **Next steps** · Optimize the T-shaped region and calculate frequencies to confirm a local minimum, then apply CP to other CO₂ angles to expand the energy surface. Modeling Cu-BTC needs a separate crystal model including copper binding sites.
 
-## 7. Reproduction and sources
+## 8. Reproduction and sources
 
 On Windows PowerShell with quantum-chemistry ORCA 7.0 installed, run the following. On another PC, set `ORCA_BIN` to the executable's full path.
 
@@ -107,9 +121,12 @@ py -3 scan_cp_curve.py
 py -3 plot_cp_curve.py
 py -3 -m pip install -r requirements-animation.txt
 py -3 animate_approach.py
+py -3 run_aimd_collision.py
+py -3 animate_aimd_collision.py
 ```
 
 - **Data provenance:** Initial coordinates were chosen in this repository's [`inputs/`](inputs/). Optimized [water](results/water_opt.xyz) and [CO₂](results/co2_opt.xyz) coordinates support later calculations. Every complex and ghost-monomer energy in the CP curve can be traced through the [CSV](results/cp_curve.csv) and [ORCA output excerpts](results/cp_curve_output_excerpts.txt). No literature numbers were copied into the CSV. Large raw ORCA outputs remain under local `runs/` and are excluded from Git.
+- **MD record:** The [time-stamped XYZ coordinates](results/aimd_collision.xyz) come from normally terminated ORCA force calculations at each step. The [CSV](results/aimd_collision.csv) records distance, potential and kinetic energy, and total-energy change. Initial velocities, masses, and the integration equations are in the [run code](run_aimd_collision.py); individual ORCA inputs and outputs and the restart checkpoint remain locally under `runs/aimd_collision/`.
 - **Theory:** [DFT, basis sets, and BSSE from the beginning](theory/README.en.md), [ORCA 7.0 counterpoise](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html), [ORCA D4](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html).
 - **Comparison paper:** [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) — water–CO₂ potential-energy surface across orientations.
 

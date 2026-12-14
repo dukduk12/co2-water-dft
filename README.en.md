@@ -6,6 +6,8 @@
 
 **Status:** calculation and plot verified · **Calculation date:** 2026-12-14 · **Documentation updated:** 2026-12-15
 
+`ORCA 7.0.0` · `B3LYP-D4/def2-SVP` · `Python 3.13.1` · `Matplotlib 3.10.3` · `Git/GitHub`
+
 **Quick links:** [한국어](README.md) · [Inputs](inputs/) · [Results CSV](results/energies.csv) · [Energy plot](results/association_energy.png) · [Optimized coordinates](results/water_co2.xyz)
 
 ## What this project does
@@ -30,11 +32,23 @@ ORCA 7.0.0 calculates three systems separately: one water molecule (H₂O), one 
 
 Water has a bent shape and a permanent dipole. As the [MIT molecular-polarity notes](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf) explain, the bond dipoles cancel in linear CO₂. Relative position and orientation can still change electrostatic and dispersion interactions between the molecules. An O–H···O contact may be considered, yet **one total-energy value cannot identify hydrogen bonding as the cause**. No energy-decomposition calculation was performed.
 
+**Zero net dipole** does not mean CO₂ lacks an internal charge distribution. CO₂ has a quadrupole, and water can also polarize it. [Wheatley and Harvey](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) emphasize electrostatic attraction between the water O and CO₂ C near their preferred T-shaped geometry. Calling this a “dispersion-only experiment” would miss that physics.
+
+### Does this calculation measure dispersion?
+
+**It does not isolate dispersion.** Dispersion is an attraction associated with instantaneous fluctuations of the electron density. The `D4` correction adds an estimate of this effect to `B3LYP` energies and geometry optimization. The reported `ΔE`, however, is a **total calculated-energy difference** that also reflects electrostatics, polarization, exchange repulsion, electronic correlation, geometry changes, and the D4 term. This calculation cannot assign a percentage to each mechanism. The [ORCA D4 manual](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html) confirms that the correction is included in the final energy.
+
 ## Physical and computational basis
 
 For a given arrangement of atomic nuclei, the electronic-structure method approximates the energy. Moving atoms toward lower energy is a **geometry optimization on a potential-energy surface**. In ORCA, `B3LYP` is a Kohn–Sham DFT functional, `D4` adds a dispersion-energy correction, and `def2-SVP` is the basis set used to represent the electronic state. This setup follows the [ORCA optimization tutorial](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html) and [D4 documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html).
 
 The energies of three systems are calculated **with the same method** and subtracted so the atom counts balance. The result is a difference between **DFT energies plus the empirical D4 correction** for isolated molecules in vacuum. It is not a Gibbs free energy `ΔG` including temperature and entropy, or an experimental adsorption enthalpy.
+
+### What was calculated, and what was not?
+
+Yes: **ORCA performed the quantum-chemistry calculation, while Python launched the jobs and summarized their outputs.** We supplied starting coordinates for H₂O and CO₂. ORCA optimized water alone, CO₂ alone, and the combined system, then we computed `E(complex) − E(water) − E(CO₂)`. Distances and orientations can change during `Opt`, but **we did not scan a series of fixed separations to obtain an approach-energy curve**. Thus this is not a full study of how energy changes as the molecules approach.
+
+Real gases, liquids, and porous materials contain many molecules at varied positions and orientations. Predicting average uptake or thermodynamics requires a different model and sampling of configurations, temperatures, pressures, and, for adsorption, the Cu-BTC framework. This note is a much smaller **six-atom pilot calculation**.
 
 ## What is a “system”?
 
@@ -50,21 +64,17 @@ Water is **explicitly included** as three atoms in the complex input. It is not 
 
 ## What each program and file does
 
-### Toolchain · inline cards
+### Toolchain · inline labels
 
-<table>
-  <tr>
-    <td width="50%" valign="top"><strong>🧮 ORCA</strong><br><sub>7.0.0 · calculation engine</sub><br><br>Performs DFT-D4 geometry optimization and energy calculations for the three systems. It reads <code>.inp</code> files and produces raw output.</td>
-    <td width="50%" valign="top"><strong>🐍 Python</strong><br><sub>3.13.1 · automation</sub><br><br><a href="run.py">run.py</a> launches ORCA, checks convergence and energies, and writes the CSV. Python does not perform the DFT calculation itself.</td>
-  </tr>
-  <tr>
-    <td valign="top"><strong>📊 Matplotlib</strong><br><sub>3.10.3 · visualization</sub><br><br><a href="plot_results.py">plot_results.py</a> turns the CSV energy difference into PNG and SVG figures.</td>
-    <td valign="top"><strong>🔀 Git · GitHub</strong><br><sub>Private main repository · version control</sub><br><br>Tracks changes to the code, inputs, small results, and documentation.</td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top"><strong>🧬 Avogadro 2</strong><br><sub>2.1.0 installed · optional structure viewer</sub><br><br>Can display the optimized <code>.xyz</code> coordinates in 3D. It was not used in the numerical calculation.</td>
-  </tr>
-</table>
+`ORCA 7.0.0` **calculation engine** — DFT-D4 geometry optimization and energies for the three systems.
+
+`Python 3.13.1` **automation** — [`run.py`](run.py) launches ORCA, checks outputs, and writes the CSV. Python does not perform DFT itself.
+
+`Matplotlib 3.10.3` **visualization** — [`plot_results.py`](plot_results.py) creates PNG and SVG figures from the CSV.
+
+`Git` · `GitHub` **version control** — code, inputs, small results, and documentation. The repository is private.
+
+`Avogadro 2.1.0` **optional 3D viewer** — installed, but not used for the numerical calculation.
 
 ### Data flow
 
@@ -143,7 +153,26 @@ Running these inputs with ORCA 7.0.0 gave the following energies in Hartree (Eh)
 
 The plot sets the **sum of the separate H₂O and CO₂ energies to zero** and shows only the complex relative to that reference. The negative value says that this particular optimized arrangement has a lower calculated energy than the separated molecules.
 
+### Where did the numbers come from?
+
+| Data | Provenance |
+| --- | --- |
+| Starting coordinates | [`inputs/*.inp`](inputs/) in this repository. They were chosen directly for this example, not copied from a paper or experimental database. |
+| Three final energies | Last `FINAL SINGLE POINT ENERGY` in each local `runs/<system>/<system>.out` from ORCA 7.0.0. The convergence and termination markers plus the numbers are preserved in [small output excerpts](results/orca-output-excerpts.txt). |
+| `−10.946 kJ/mol` | [`run.py`](run.py) subtracts those energies and converts using `1 Eh = 2625.499638 kJ/mol`. The value is saved in [`energies.csv`](results/energies.csv). |
+| Plot and final coordinates | The [plot](results/association_energy.png) is produced from the CSV by [`plot_results.py`](plot_results.py); [`water_co2.xyz`](results/water_co2.xyz) stores the optimized coordinates. |
+
+The large raw ORCA outputs are excluded from GitHub. Running `py -3 run.py` with the same ORCA version and inputs regenerates the local `runs/` and CSV. **The CSV does not contain values copied from the literature.** For future starting structures, [NIST CCCBDB molecular geometries](https://cccbdb.nist.gov/geometries.asp) and [PubChem 3D downloads](https://pubchem.ncbi.nlm.nih.gov/docs/3d-structure-viewer) are possible sources. They were not used for these inputs.
+
+### Reading the D4 term separately
+
+The final `Dispersion correction` values in the ORCA outputs are H₂O `−0.000312121 Eh`, CO₂ `−0.001593114 Eh`, and complex `−0.002861292 Eh`. Subtracting the isolated-molecule terms from the complex term gives **`−0.000956057 Eh = −2.510 kJ/mol`**. This is a diagnostic *difference between D4 corrections*. Because the optimized monomer and complex geometries differ and other interactions change too, it is not a clean intermolecular dispersion energy or a fixed percentage of binding. The total `−10.946 kJ/mol` **already includes** D4; do not add `−2.510` to it again.
+
 In the optimized coordinates, the closest water H to CO₂ O distance is approximately **2.50 Å**. A distance or negative `ΔE` alone does not establish a particular bond type. A more extensive [water–CO₂ dimer study by Wheatley and Harvey](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) found its most negative interaction energy for a near T-shaped arrangement with the water O close to the CO₂ C. This repository did not search those alternative arrangements.
+
+### Comparing with a published theoretical value
+
+[Wheatley and Harvey (2011)](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) calculated a water–CO₂ potential-energy surface across many orientations and separations. They reported an interaction energy near **`−4500 μEh ≈ −11.8 kJ/mol`** for a near T-shaped arrangement. This is neither one universal “correct” number nor a directly measured adsorption enthalpy. Their treatment primarily used rigid monomers, BSSE correction, MP2/CCSD(T), and larger basis sets; ours is a relaxed one-starting-geometry `B3LYP-D4/def2-SVP` difference. Only the **order of magnitude** is a useful comparison; similar numbers do not validate this calculation. Their key result is that relative orientation matters, and the lowest-energy arrangement places the water O near the CO₂ C.
 
 ## What this result cannot establish
 
@@ -156,6 +185,8 @@ A useful next step is to vary the starting orientation and distance of CO₂, th
 - [OpenStax *Organic Chemistry*, §2.12: Noncovalent interactions between molecules](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
 - [MIT OpenCourseWare: VSEPR and molecular polarity](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf)
 - [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI: 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)
+- [Kieninger & Ventura, computational study of the equilibrium structure and binding of the water–CO₂ complex](https://www.sciencedirect.com/science/article/pii/S0166128096047707) — useful when comparing structures and energies across DFT methods.
+- [NIST CCCBDB molecular geometries](https://cccbdb.nist.gov/geometries.asp) · [PubChem 3D downloads](https://pubchem.ncbi.nlm.nih.gov/docs/3d-structure-viewer) — possible sources for future starting structures; not used here.
 - [ORCA 7.0 input and output](https://www.faccts.de/docs/orca/7.0/tutorials/first_steps/input_output.html)
 - [ORCA 7.0 DFT single-point energies](https://www.faccts.de/docs/orca/7.0/tutorials/prop/single_point.html)
 - [ORCA 7.0 geometry optimization](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html)
@@ -165,6 +196,6 @@ A useful next step is to vary the starting orientation and distance of CO₂, th
 
 **Project footer · CO₂–H₂O DFT research note**
 
-Data provenance: this repository's [`inputs/`](inputs/) and ORCA 7.0.0 calculations summarized in [`results/`](results/). Large raw outputs and the ORCA binaries are excluded.
+Data provenance: [`inputs/`](inputs/), [output excerpts](results/orca-output-excerpts.txt) from local ORCA 7.0.0 runs, and [`results/`](results/). Large raw outputs and the ORCA binaries are excluded.
 
 Scope: educational, one-arrangement pilot · [한국어](README.md) · [Back to top](#top)

@@ -1,0 +1,24 @@
+ORCA 7.0.0 local output excerpts (calculation: 2026-12-14)
+Source: runs/<system>/<system>.out, excluded from Git because raw output is large.
+Each value below is from the last occurrence after geometry optimization.
+
+[water]
+input: ! B3LYP D4 def2-SVP Opt TightSCF
+THE OPTIMIZATION HAS CONVERGED
+Dispersion correction -0.000312121
+FINAL SINGLE POINT ENERGY -76.321576977919
+ORCA TERMINATED NORMALLY
+
+[co2]
+input: ! B3LYP D4 def2-SVP Opt TightSCF
+THE OPTIMIZATION HAS CONVERGED
+Dispersion correction -0.001593114
+FINAL SINGLE POINT ENERGY -188.362038957014
+ORCA TERMINATED NORMALLY
+
+[water_co2]
+input: ! B3LYP D4 def2-SVP Opt TightSCF
+THE OPTIMIZATION HAS CONVERGED
+Dispersion correction -0.002861292
+FINAL SINGLE POINT ENERGY -264.687785055865
+ORCA TERMINATED NORMALLY

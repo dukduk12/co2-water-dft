@@ -50,15 +50,21 @@
 
 ## 각 프로그램과 파일의 역할
 
-### 사용한 도구 (개발 프로젝트의 기술 스택)
+### 사용한 도구 · 기술 카드
 
-| 도구 | 확인한 버전 | 이 프로젝트에서 한 일 |
-| --- | --- | --- |
-| ORCA | 7.0.0 | 세 계의 DFT 구조 최적화와 에너지 계산. **계산 엔진**. |
-| Python | 3.13.1 | ORCA 작업 자동 실행, 출력 검증, 결과 CSV 생성. |
-| Matplotlib | 3.10.3 | CSV의 `ΔE`를 PNG·SVG로 시각화. |
-| Git / GitHub | 비공개 `main` 저장소 | 코드, 입력, 작은 결과와 문서의 버전 관리. |
-| Avogadro 2 | 2.1.0 설치됨 | `.xyz` 구조를 열어 볼 수 있는 선택 도구. **이번 수치 계산에는 사용하지 않음**. |
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>🧮 ORCA</strong><br><sub>7.0.0 · 계산 엔진</sub><br><br>세 계의 DFT-D4 구조 최적화와 에너지 계산을 수행합니다. <code>.inp</code>를 읽고 원시 출력을 만듭니다.</td>
+    <td width="50%" valign="top"><strong>🐍 Python</strong><br><sub>3.13.1 · 자동화</sub><br><br><a href="run.py">run.py</a>가 ORCA를 실행하고 수렴 여부·에너지를 확인해 CSV로 정리합니다. Python 자체가 DFT를 계산하지는 않습니다.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>📊 Matplotlib</strong><br><sub>3.10.3 · 시각화</sub><br><br><a href="plot_results.py">plot_results.py</a>가 CSV의 에너지 차이를 PNG·SVG 그림으로 만듭니다.</td>
+    <td valign="top"><strong>🔀 Git · GitHub</strong><br><sub>비공개 main 저장소 · 버전 관리</sub><br><br>코드, 입력 파일, 작은 결과와 문서의 변경 이력을 관리합니다.</td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><strong>🧬 Avogadro 2</strong><br><sub>2.1.0 설치됨 · 선택적 구조 뷰어</sub><br><br>최적화된 <code>.xyz</code> 좌표를 3차원으로 볼 수 있습니다. 이번 수치 계산에는 사용하지 않았습니다.</td>
+  </tr>
+</table>
 
 ### 데이터 흐름
 

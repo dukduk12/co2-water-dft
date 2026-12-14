@@ -50,15 +50,21 @@ Water is **explicitly included** as three atoms in the complex input. It is not 
 
 ## What each program and file does
 
-### Toolchain (as in a development project)
+### Toolchain · inline cards
 
-| Tool | Verified version | Role in this project |
-| --- | --- | --- |
-| ORCA | 7.0.0 | DFT geometry optimization and energy for three systems: the **calculation engine**. |
-| Python | 3.13.1 | Automates ORCA jobs, verifies outputs, and writes the results CSV. |
-| Matplotlib | 3.10.3 | Produces PNG and SVG plots from the CSV. |
-| Git / GitHub | Private `main` repository | Version control for code, inputs, small results, and documentation. |
-| Avogadro 2 | 2.1.0 installed | Optional viewer for `.xyz`; **not used in the numerical calculation**. |
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>🧮 ORCA</strong><br><sub>7.0.0 · calculation engine</sub><br><br>Performs DFT-D4 geometry optimization and energy calculations for the three systems. It reads <code>.inp</code> files and produces raw output.</td>
+    <td width="50%" valign="top"><strong>🐍 Python</strong><br><sub>3.13.1 · automation</sub><br><br><a href="run.py">run.py</a> launches ORCA, checks convergence and energies, and writes the CSV. Python does not perform the DFT calculation itself.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>📊 Matplotlib</strong><br><sub>3.10.3 · visualization</sub><br><br><a href="plot_results.py">plot_results.py</a> turns the CSV energy difference into PNG and SVG figures.</td>
+    <td valign="top"><strong>🔀 Git · GitHub</strong><br><sub>Private main repository · version control</sub><br><br>Tracks changes to the code, inputs, small results, and documentation.</td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><strong>🧬 Avogadro 2</strong><br><sub>2.1.0 installed · optional structure viewer</sub><br><br>Can display the optimized <code>.xyz</code> coordinates in 3D. It was not used in the numerical calculation.</td>
+  </tr>
+</table>
 
 ### Data flow
 

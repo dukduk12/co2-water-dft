@@ -1,164 +1,118 @@
 <a id="top"></a>
 
-# H₂O···CO₂ | DFT 연구노트
+# H₂O···CO₂ | 분자 간 상호작용 DFT 연구노트
 
-> **연구 질문** · 앞서 얻은 T자형 물–CO₂ 에너지 `−20.780 kJ/mol`은 작은 기저 집합 때문에 얼마나 과장되었을까? BSSE를 보정하고 기저 집합을 키우면 값이 어떻게 바뀔까?
+> **연구 질문** · 물과 CO₂가 가까워질 때 에너지 우물은 어디에 생기며, 분자의 방향·기저 집합·BSSE 보정에 따라 그 결론은 어떻게 달라지는가?
 
-`ORCA 7.0.0` · `B3LYP-D4/def2-SVP` · `Python 3.13.1` · `Matplotlib 3.10.3` · `Git/GitHub`
+`ORCA 7.0.0` · `B3LYP-D4` · `def2-SVP / TZVP / TZVPD` · `Boys–Bernardi CP` · `Python` · `Matplotlib`
 
-**한 줄 결론** · 같은 T자형 좌표에서 `def2-SVP`의 `−20.780`은 CP 보정 후 `−12.580 kJ/mol`이 되었고, 더 큰 `def2-TZVPD`에서는 보정 후 `−10.315 kJ/mol`이었습니다.
+**현재 결론** · 고정 T자형·`def2-TZVPD`에서 CP 보정 후 계산한 거리 점 중 최저값은 `R = 2.8 Å`, `−10.886 kJ/mol`입니다. 가까이 밀어 넣으면 반발하고 멀어지면 상호작용 에너지가 0에 접근합니다.
 
-[처음부터 배우는 이론](theory/README.md) · [English](README.en.md) · [BSSE 비교 데이터](results/bsse_basis.csv) · [앞선 방향 비교](results/orientation_scan.png) · [계산 코드](compare_bsse_basis.py)
+[처음부터 배우는 이론](theory/README.md) · [English](README.en.md) · [보정 곡선 CSV](results/cp_curve.csv) · [접근 영상 MP4](results/approach_static_scan.mp4) · [계산 코드](scan_cp_curve.py)
 
-![기저 집합 및 BSSE 보정 전후의 T자형 물–이산화탄소 에너지 비교](results/bsse_basis.png)
+![T자형 H₂O–CO₂의 BSSE 보정 전후 거리별 에너지 곡선](results/cp_curve.png)
 
-## 1. 무엇을 보기 위해 계산했나
+## 1. 무엇을 검증하려 했나
 
-앞선 실험에서 물의 구조·방향을 고정하고 CO₂만 90° 돌렸을 때 T자형에서 깊은 에너지 우물이 나타났습니다. 그러나 그 값은 **작은 `def2-SVP` 기저 집합의 BSSE 미보정 값**이었습니다. 이번에는 **그 T자형 좌표를 그대로 고정**하고, 기저 집합 세 종류와 Boys–Bernardi counterpoise(CP) 보정 전후를 비교합니다. [개념을 처음부터 설명한 별도 문서](theory/README.md)가 있습니다.
+H₂O 한 분자와 CO₂ 한 분자의 **비공유 상호작용**을 가장 작은 모델로 살펴봅니다. 단순히 ORCA 설치를 확인하는 데서 끝내지 않고, 세 가지 질문을 순서대로 검증했습니다.
 
-가설은 **작은 기저 집합일수록 복합체가 서로의 기저 함수를 빌려 쓰는 BSSE가 크고, CP 보정은 과도하게 음수인 에너지를 덜 음수로 바꿀 것**이라는 것입니다. 또한 더 큰 기저 집합에서는 CP 보정량이 줄어들 것으로 예상했습니다. 이것은 한 고정 구조의 계산 방법 민감도 실험이며, 실제 기체·액체·Cu-BTC의 흡착량 실험은 아닙니다.
+1. **거리:** 분자를 가까이 하면 인력 구간과 짧은 거리의 반발이 나타나는가?
+2. **방향:** 같은 거리라도 CO₂의 O가 물 O를 향할 때와 C가 향할 때 에너지가 다른가?
+3. **계산의 신뢰도:** T자형 에너지 우물은 작은 기저 집합의 BSSE 때문에 얼마나 과장되며, CP 보정 곡선은 어떻게 달라지는가?
 
-## 2. 어떤 이론을 바탕으로 했나
+실험의 한계는 처음부터 명확합니다. 물·CO₂ 각각 **한 분자**, 진공, 중성·싱글렛, 정해 둔 내부 구조와 방향을 사용하는 **정적 전자구조 계산**입니다. Cu-BTC 결정, 실제 용액·기체의 다수 분자, 온도·압력에 따른 흡착량은 모델에 없습니다.
 
-**BSSE를 한 문장으로:** 물과 CO₂를 함께 계산할 때 각각의 전자가 상대 분자의 기저 함수까지 이용할 수 있어, 작은 기저 집합에서 복합체만 수치적으로 유리해지는 오차입니다. **CP 보정**은 각 단독 분자를 계산할 때 상대편 원자는 유령 원자로 두어 **기저 함수만 빌려 주고 핵·전자는 빼는 방법**입니다. 식, ORCA의 `O:` 입력, 기저 집합의 의미는 [초보자용 이론 문서](theory/README.md)에 순서대로 설명했습니다. [ORCA 공식 설명](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)
+## 2. 바탕 이론과 계산식
 
-[유기화학의 분자 간 비공유 상호작용](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)에는 정전기적 상호작용, 분산력, 수소 결합 등이 있습니다. 물은 굽은 극성 분자입니다. 선형 CO₂의 **전체 쌍극자는 0**이지만 내부 전하 분포와 사중극자 성질이 있으며, [문헌](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)은 물 O와 CO₂ C 사이 정전기적 인력의 중요성을 지적합니다. 따라서 이 실험은 **분산력만 분리해 측정한 것**이 아닙니다.
-
-ORCA는 각 원자 배치에서 `B3LYP` 밀도범함수이론(DFT)으로 에너지를 근사하고, `D4`로 분산 보정을 더합니다. `def2-SVP`는 전자 상태를 표현하는 기저 집합입니다. [ORCA 매뉴얼](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)에 따라 **최종 에너지에는 D4가 이미 포함**됩니다. 이 계산의 관찰량은 여러 물리적 효과가 합쳐진 **총 에너지 차이**입니다. 특정 결합이나 힘의 기여율을 판정하는 에너지 분해 계산은 하지 않았습니다.
-
-고정 거리 스캔에서는 각 배치의 단일점 에너지 `E(R)`를 구하고, 같은 내부 구조의 단독 분자 에너지를 뺍니다.
+[유기화학의 분자 간 힘](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)에는 정전기적 상호작용, 분산력, 수소 결합 등이 있습니다. CO₂는 선형이어서 전체 쌍극자는 상쇄되지만, 전하 분포와 사중극자 성질이 있어 상대 방향이 중요합니다. ORCA는 각 좌표의 전자 에너지를 `B3LYP` DFT로 근사하고 `D4` 분산 보정을 더합니다. **그래프는 분산력만의 곡선이 아니라 총 계산 에너지의 차이**입니다. [ORCA D4 설명](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)
 
 ```text
-V(R) = E(H₂O···CO₂; R) − E(H₂O) − E(CO₂)
+보정 전 V(R) = E(물+CO₂; R) − E(물) − E(CO₂)
+CP 보정 V_CP(R) = E(물+CO₂; R) − E(물 | CO₂ 유령) − E(CO₂ | 물 유령)
 ```
 
-이 차이는 고정 방향의 **상호작용 에너지 곡선**입니다. `V(R) < 0`이면 그 거리의 계산 에너지가 분리된 두 분자보다 낮습니다. 온도·엔트로피를 포함한 자유에너지, 실험 흡착열, 화학 반응 `CO₂ + H₂O → H₂CO₃`의 에너지는 아닙니다.
+두 분자의 내부 구조를 고정하고 물 O–CO₂ C 거리 `R`을 바꿔 **각 점에서 별도 단일점(SP) 계산**을 했습니다. `V < 0`은 그 조건에서 함께 둔 구조의 에너지가 분리된 분자보다 낮다는 뜻입니다. 너무 가까운 거리의 반발과 중간 거리의 인력이 만드는 아래로 파인 부분이 **에너지 우물**입니다. 우물 바닥은 그 **고정 방향의 거리 축에서** 힘이 균형인 지점이며, 실제 온도에서 분자가 가만히 머무는 위치라는 뜻은 아닙니다. 기저 집합·BSSE·유령 원자의 의미는 [초보자용 이론 문서](theory/README.md)에 예시와 함께 설명했습니다.
 
-### 왜 그래프가 ‘안정화된 곳’을 갖나
+## 3. 누적 계산 기록
 
-맞습니다. 짧은 거리에서 반발이 크고, 조금 떨어지면 인력이 우세해 에너지가 내려가며, 아주 멀어지면 상호작용이 사라져 0에 가까워지는 모양은 익숙한 **분자 간 퍼텐셜 에너지 우물**과 닮았습니다. 거리 방향의 힘은 `F_R = −dV/dR`이므로 곡선의 바닥에서는 이 방향의 인력과 반발이 균형을 이룹니다. 다만 **그 방향으로 고정했을 때의 균형**입니다. CO₂가 회전하거나 물이 움직이거나 온도가 생기면 다른 배치가 더 유리할 수 있습니다. 이 곡선은 Lennard–Jones 식을 맞춘 그래프가 아니라 ORCA의 DFT-D4 단일점 계산 결과입니다.
+| 기록 | 바꾼 조건 | 남긴 결과 |
+| --- | --- | --- |
+| 구조 최적화 | 물, CO₂, 한 복합체의 원자 좌표를 각각 최적화 | [`energies.csv`](results/energies.csv), [복합체 XYZ](results/water_co2.xyz) |
+| 한 방향 거리 스캔 | 물 O–가까운 CO₂ O 거리 12점, H는 CO₂ 쪽 | [곡선](results/distance_scan.png), [CSV](results/distance_scan.csv) |
+| 방향 비교 | 물 H를 반대쪽에 고정, CO₂ 축을 정면/T자형으로 전환. 두 곡선의 거리 축은 **물 O–CO₂ C** | [두 방향 곡선](results/orientation_scan.png), [CSV](results/orientation_scan.csv) |
+| 기저 집합·BSSE | T자형 `R = 2.70 Å` 좌표 하나에서 `def2-SVP`, `def2-TZVP`, `def2-TZVPD`와 CP 전후 비교 | [비교 그림](results/bsse_basis.png), [CSV](results/bsse_basis.csv) |
+| **T자형 CP 곡선** | 같은 T자형에서 `def2-TZVPD`와 CP를 거리별로 적용 | [위 곡선](results/cp_curve.png), [CSV](results/cp_curve.csv), [접근 영상](results/approach_static_scan.mp4) |
 
-## 3. 계산 조건과 재현 방법
+표의 숫자를 가로로 섞어 비교할 때에는 **거리의 정의·물 방향·기저 집합이 같은지** 먼저 확인해야 합니다. 주된 결론은 마지막 두 기록의 **같은 T자형 배치**를 기준으로 읽습니다.
 
-### 이번 실험: 같은 T자형 구조에서 기저 집합·BSSE 비교
+## 4. 관찰한 결과
 
-| 고정한 것 | 바꾼 것 |
-| --- | --- |
-| 물 O–CO₂ C 거리 `2.70 Å`인 T자형, 물 H는 CO₂ 반대쪽. 단독 분자와 복합체의 **모든 핵 좌표 동일** | `def2-SVP`, `def2-TZVP`, `def2-TZVPD` 세 기저 집합 |
-| `B3LYP D4 TightSCF SP`, 중성·싱글렛, 진공. 구조 최적화 없이 단일점 에너지 계산 | 기저 집합마다 일반 단독 분자 2개와 상대 분자를 **유령 원자**로 둔 단독 분자 2개를 계산해 CP 전후 비교 |
+### 기저 집합과 BSSE
 
-기저 집합 하나당 ORCA 작업 **5개**(복합체 1개, 보통 단독 분자 2개, 유령 원자를 둔 단독 분자 2개)를 계산했습니다. 세 기저 집합에 총 15개입니다. [`compare_bsse_basis.py`](compare_bsse_basis.py)가 입력과 [결과 CSV](results/bsse_basis.csv)·[출력 발췌](results/bsse_basis_output_excerpts.txt)를 만들고 [`plot_bsse_basis.py`](plot_bsse_basis.py)가 위 그림을 만듭니다.
-
-```powershell
-py -3 compare_bsse_basis.py
-py -3 plot_bsse_basis.py
-```
-
-### 앞선 실험: CO₂ 방향 비교
-
-| 항목 | 조건 |
-| --- | --- |
-| 공통 거리 | 물 O–CO₂ C 거리 `R`; 두 곡선 모두 같은 정의 |
-| 공통 배치 | 물 O를 원점에 두고 H는 CO₂의 반대쪽(`−z`)을 향하게 고정. CO₂ C는 `+z`의 `R`에 배치 |
-| 정면 배치 `end_on` | CO₂ 축이 접근 방향과 평행: 물 O 쪽에 CO₂ O가 먼저 있음 (`O···O=C=O`) |
-| T자형 `t_shaped` | CO₂ 축이 접근 방향과 수직: CO₂ C가 물 O를 향함 |
-| 거리 표본 | 공통 2.6–8.0 Å의 13점; T자형 우물 확인을 위해 2.0, 2.2, 2.4, 2.5, 2.65, 2.70, 2.75 Å 추가 |
-| 고정한 조건 | 분자 내부 구조, 물 방향, 중성·싱글렛, 진공, `B3LYP D4 def2-SVP TightSCF SP` |
-
-[`scan_orientation.py`](scan_orientation.py)를 실행하면 두 단독 분자 기준값과 방향별 단일점 계산을 수행하고 [CSV](results/orientation_scan.csv)·[기준값 CSV](results/orientation_scan_references.csv)·[ORCA 출력 발췌](results/orientation_scan_output_excerpts.txt)를 만듭니다. [`plot_orientation_scan.py`](plot_orientation_scan.py)가 비교 그래프를 만듭니다.
-
-```powershell
-py -3 scan_orientation.py
-py -3 plot_orientation_scan.py
-```
-
-### 앞선 실험: 한 방향의 거리 스캔
-
-| 항목 | 고정한 조건 |
-| --- | --- |
-| 분자 | 최적화된 H₂O 1개 + CO₂ 1개, 총 6원자. [물 좌표](results/water_opt.xyz), [CO₂ 좌표](results/co2_opt.xyz) |
-| 배치 | 물 O를 원점, 물 H가 `+z`를 향함. CO₂의 가까운 O를 `+z`축의 `R`에 놓음. 두 분자는 같은 축 방향으로 정렬 |
-| 바꾼 변수 | 물 O–가까운 CO₂ O 거리 `R`: 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.5, 4.0, 5.0, 6.0, 8.0 Å |
-| 고정한 변수 | 분자 내부 결합 길이·각도, 상대 방향, 전하 0, 스핀 다중도 1, 진공, 계산법 |
-| ORCA 입력 | `! B3LYP D4 def2-SVP TightSCF SP` · `SP`는 구조 최적화 없이 그 좌표의 에너지만 계산 |
-| 기준 에너지 | 두 단독 분자를 **스캔과 같은 고정 구조·계산법**으로 각각 다시 단일점 계산 |
-
-`py -3 scan_distance.py`가 입력 파일을 생성하고 ORCA를 실행해 [`distance_scan.csv`](results/distance_scan.csv)를 만듭니다. `py -3 plot_distance_scan.py`는 CSV로 PNG·SVG 곡선을 만듭니다. 원시 ORCA 출력은 로컬 `runs/distance_scan/`에 남으며 Git에서는 제외합니다. 다른 PC에서는 양자화학 ORCA를 설치하고 `ORCA_BIN` 환경 변수에 실행 파일의 전체 경로를 지정합니다.
-
-단독 분자 기준 에너지는 [기준값 CSV](results/distance_scan_references.csv)에, 14개 계산(기준 2개 + 거리 12개)의 최종 ORCA 에너지·정상 종료 문구는 [출력 발췌](results/distance_scan_output_excerpts.txt)에 보존했습니다.
-
-## 4. 결과와 해석
-
-### 이번 실험: 기저 집합과 CP 보정의 효과
+T자형 `R = 2.70 Å`의 **완전히 같은 좌표**에서 다섯 가지 에너지(복합체 1개, 일반 단독 분자 2개, 유령 원자를 둔 단독 분자 2개)를 기저 집합마다 계산했습니다.
 
 | 기저 집합 | 보정 전 | CP 보정 후 | BSSE 보정량 |
 | --- | ---: | ---: | ---: |
-| `def2-SVP` | −20.780 | −12.580 | **+8.200 kJ/mol** |
+| `def2-SVP` | −20.780 | −12.580 | +8.200 kJ/mol |
 | `def2-TZVP` | −12.975 | −11.904 | +1.071 kJ/mol |
 | `def2-TZVPD` | −10.546 | −10.315 | +0.231 kJ/mol |
 
-**관찰:** 작은 `def2-SVP`에서 CP 보정은 에너지를 **8.200 kJ/mol 덜 음수**로 만듭니다. 더 큰 기저 집합으로 갈수록 CP 보정량이 줄어듭니다. 하지만 보정 후에도 `−12.580`과 `−10.315 kJ/mol`은 다르므로, **BSSE 보정만으로 기저 집합 의존성 전체가 사라지지는 않습니다**. 이는 모두 **같은 고정 구조의 단일점 계산**입니다. [문헌의 약 `−11.8 kJ/mol`](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)과 우연히 비슷한 값이 있어도 방법과 구조가 달라 정확도 검증으로 간주하지 않습니다.
+작은 기저 집합에서 **복합체가 상대 분자의 기저 함수를 빌려 얻은 수치적 이득**이 큽니다. CP 보정량은 기저 집합을 키우자 줄었습니다. 그렇지만 보정 후 값도 서로 같지는 않아서, BSSE만 해결하면 에너지의 정확도가 증명되는 것은 아닙니다. [원시 수치와 출력 발췌](results/bsse_basis_output_excerpts.txt)를 저장했습니다.
 
-### 앞선 실험: 방향만 바꿔 비교
+### 거리별 CP 보정 곡선
 
-![정면 배치와 T자형 배치의 물–이산화탄소 에너지 곡선](results/orientation_scan.png)
+| 물 O–CO₂ C 거리 `R` | 보정 전 | CP 보정 후 | 읽을 점 |
+| ---: | ---: | ---: | --- |
+| 2.0 Å | +61.254 | +61.629 | 강한 근거리 반발 |
+| 2.4 Å | −1.247 | −0.958 | 반발 구간에서 인력 구간으로 전환 |
+| 2.7 Å | −10.546 | −10.315 | 기저 집합 비교에 사용한 좌표 |
+| **2.8 Å** | **−11.102** | **−10.886** | 계산한 점 중 최저 에너지 |
+| 2.9 Å | −11.056 | −10.852 | 바닥 부근의 완만한 변화 |
+| 4.0 Å | −4.080 | −3.982 | 인력이 약해지는 구간 |
+| 8.0 Å | −0.298 | −0.298 | 분리될수록 0에 접근 |
 
-| 물 O–CO₂ C 거리 `R` | 정면 배치 | T자형 배치 |
-| ---: | ---: | ---: |
-| 2.6 Å | +745.226 kJ/mol | −20.374 kJ/mol |
-| **2.70 Å** | — | **−20.780 kJ/mol (T자형 최저 표본)** |
-| 3.0 Å | +176.459 kJ/mol | −18.097 kJ/mol |
-| 4.0 Å | +2.952 kJ/mol | −5.501 kJ/mol |
-| 8.0 Å | +0.259 kJ/mol | −0.252 kJ/mol |
+단위는 모두 `kJ/mol`입니다. 같은 `def2-TZVPD` 기저에서 CP 보정량은 우물 근처인 `R = 2.8 Å`에서 `+0.216 kJ/mol`입니다. 따라서 이 그림에서 `def2-SVP`의 깊은 곡선과 `def2-TZVPD`의 얕은 곡선 간 차이를 **CP 효과만**으로 해석할 수는 없습니다. 기저 집합도 함께 바뀌었습니다. 보정 전후를 분리해서 비교하려면 같은 색 계열의 `def2-TZVPD` 두 곡선을 보아야 합니다.
 
-정면 배치는 **당시 고정한 물 방향에서** 조사한 2.6–8.0 Å 내내 양수였습니다. T자형은 2.0 Å에서 `+42.120 kJ/mol`로 반발하지만, 중간 거리에서 음수 우물을 형성하고 2.70 Å가 표본 중 최저입니다. **같은 `R = 4.0 Å`에서도** 정면 `+2.952`, T자형 `−5.501 kJ/mol`로 부호가 다릅니다. 이는 거리만으로 상호작용을 설명할 수 없고 **방향도 중요하다**는 직접적인 비교입니다. 표의 모든 수치는 [전체 CSV](results/orientation_scan.csv)에 있습니다.
+곡선의 점은 **ORCA 계산값**이며 선은 시각화를 위해 잇습니다. 그래프의 바닥은 계산한 거리 점 중 최저값입니다. 연속적인 곡선의 정확한 극소점, 진동을 포함한 해리 에너지 `D₀`, 온도·엔트로피가 포함된 자유에너지 `ΔG`는 아닙니다.
 
-같은 `R`에서 정면 배치의 가까운 CO₂ O는 C보다 약 **1.16 Å** 물 쪽으로 나와 있습니다. T자형에서는 두 CO₂ O가 좌우로 놓입니다. 따라서 두 곡선의 차이는 **가까운 원자 간 거리와 전하 분포가 함께 달라진 결과**입니다. 총 에너지 곡선만으로 정전기와 분산력의 기여를 따로 확정할 수는 없습니다.
+### 방향을 바꾸면
 
-이 앞선 T자형 최저값은 `def2-SVP`의 **BSSE 미보정** 값입니다. 위의 새 계산에서 같은 좌표의 CP 보정량이 `+8.200 kJ/mol`임을 확인했습니다. 따라서 곡선의 깊이 `−20.780 kJ/mol`을 그대로 정량적 결합 에너지로 사용하면 안 됩니다. 이번에는 **우물 바닥 한 점만** 보정했으며, 곡선의 모든 거리점을 보정한 것은 아닙니다.
+같은 물 O–CO₂ C 거리 `4.0 Å`에서 정면 배치는 `+2.952`, T자형은 `−5.501 kJ/mol`로 부호부터 달랐습니다. T자형에서는 물 O가 CO₂ C를 향하고, 정면 배치에서는 가까운 CO₂ O가 물 O 쪽으로 나옵니다. 이는 [물–CO₂ 이량체 문헌의 방향 의존성](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)과 **정성적으로** 연결됩니다. 다만 이 문헌의 약 `−11.8 kJ/mol`은 다른 구조·방법으로 얻은 값이므로 이번 계산의 정답선이 아닙니다.
 
-### 앞선 실험: 한 방향의 거리 스캔
+## 5. 접근 영상은 무엇을 보여 주나
 
-![앞선 고정 방향 거리 곡선](results/distance_scan.png)
+![거리별 독립 계산을 이어 놓은 물–CO₂ 접근 애니메이션](results/approach_static_scan.gif)
 
-| 물 O–가까운 CO₂ O 거리 `R` | 상호작용 에너지 `V(R)` | 관찰 |
-| ---: | ---: | --- |
-| 2.0 Å | +154.378 kJ/mol | 너무 가까워 강한 반발 |
-| 2.6 Å | −2.233 kJ/mol | 이 표본부터 분리된 분자보다 낮음 |
-| **3.0 Å** | **−10.780 kJ/mol** | **측정한 12점의 최저값** |
-| 4.0 Å | −4.280 kJ/mol | 멀어지며 인력이 약해짐 |
-| 8.0 Å | −0.367 kJ/mol | 0에 접근하지만 아직 정확히 0은 아님 |
+[MP4 영상 열기](results/approach_static_scan.mp4) · [영상 생성 코드](animate_approach.py)
 
-모든 12점의 원시 수치는 [CSV](results/distance_scan.csv)에 있습니다. D4 보정항의 차이도 같은 CSV에 따로 기록했지만, 그 열은 **순수한 분산 결합 에너지**를 뜻하지 않습니다.
+화면에서 CO₂가 물 쪽으로 움직이는 모습은 **계산한 거리별 원자 좌표를 차례로 보여 주는 설명용 애니메이션**입니다. 실제로 분자를 속도로 충돌시켜 시간에 따른 궤적을 푼 **분자 동역학(MD) 영상이 아닙니다**. 각 프레임은 따로 ORCA 단일점 계산을 했고, 아래의 점은 그 프레임의 CP 보정 에너지입니다. 그래서 “가까워지면 에너지가 내려가다가 너무 가까워지면 반발한다”를 눈으로 연결할 수 있습니다.
 
-이전 스캔에서는 **물 H가 CO₂ 쪽(`+z`)을 향했고**, 거리 축도 **물 O–가까운 CO₂ O**였습니다. 그다음 방향 비교에서는 물 H가 반대로 향하고 **물 O–CO₂ C**를 거리 축으로 씁니다. 따라서 이전의 `−10.780 kJ/mol` 우물을 이번 정면 곡선과 **같은 조건의 결과처럼 직접 겹쳐 비교하면 안 됩니다**. 물까지 뒤집으면 정면 곡선도 달라진다는 점 자체가 방향 의존성입니다.
+프레임을 만드는 순서는 간단합니다: **물 좌표 고정 → CO₂ 전체를 거리 `R`만큼 평행 이동 → 그 좌표에서 복합체·물(유령 CO₂)·CO₂(유령 물)의 에너지 세 개 계산 → CP 에너지를 그래프에 표시**. 이 과정을 여러 `R`에 반복하고, 계산 점 사이를 영상에서 순서대로 넘깁니다. 원자를 실제로 던지거나 충돌 후의 운동 경로를 예측하지는 않습니다. [실제 MD가 다루는 시간 적분](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)은 별도 계산입니다.
 
-곡선의 점은 **ORCA가 실제로 계산한 좌표**이고, 점 사이를 잇는 선은 읽기 쉽게 그린 것입니다. 가장 낮은 **표본 점**은 연속적인 곡선의 정확한 극소점이라고 단정할 수 없습니다. 8.0 Å도 수학적으로 무한히 먼 거리는 아닙니다.
+## 6. 결론과 남은 질문
 
-### 앞선 구조 최적화와의 관계
+**결론** · T자형 고정 배치에서 짧은 거리의 반발과 중간 거리의 에너지 우물이 CP 보정 후에도 남았습니다. `def2-TZVPD`의 계산 점 중 바닥은 `R = 2.8 Å`, `−10.886 kJ/mol`이며, CP는 그 점의 결합을 `0.216 kJ/mol` 덜 강하게 만듭니다. 이는 이 조건의 **전자 에너지 곡선**에 대한 결론입니다. 두 분자가 실제로 그 거리에서 충돌해 멈춘다거나, Cu-BTC에 그 에너지로 흡착한다는 결론은 아닙니다.
 
-| 계산 | 바꿀 수 있었던 것 | 결과 |
-| --- | --- | --- |
-| 앞선 [`run.py`](run.py) | 6원자의 좌표를 함께 최적화 | `ΔE = −10.946 kJ/mol` · [CSV](results/energies.csv) · [최적화 구조](results/water_co2.xyz) |
-| 이번 [`scan_distance.py`](scan_distance.py) | 내부 구조와 방향은 고정, `R`만 12개 값으로 변경 | 위 곡선과 [CSV](results/distance_scan.csv) |
+**한계** · 분자 내부 구조와 T자형 방향을 고정했고, 기저 집합 세 종류의 비교는 `R = 2.70 Å` 한 점에서 수행했습니다. CP 거리 곡선은 `def2-TZVPD` 한 방법으로만 만들었습니다. 회전각 전체, 구조 재최적화, 진동·영점에너지, 온도·엔트로피, 용매, 함수형 의존성, 많은 분자의 통계적 평균은 계산하지 않았습니다. 그러므로 실험 흡착열이나 Cu-BTC의 CO₂ 포집 성능으로 해석할 수 없습니다.
 
-두 값은 **서로 다른 계산 조건**의 결과입니다. 앞선 최적화 값은 거리 스캔의 한 점으로 옮겨 찍지 않았습니다. 앞선 ORCA 최종 에너지와 D4 항은 [출력 발췌](results/orca-output-excerpts.txt)에서 확인할 수 있습니다. 그 계산의 D4 보정항 차이는 `−2.510 kJ/mol`이지만, 이것도 순수한 분자 간 분산력의 측정값은 아닙니다.
+**다음 단계** · T자형 부근의 구조 최적화와 진동수 계산으로 국소 극소점을 확인하고, 다른 CO₂ 각도에도 CP를 적용해 에너지 표면을 넓힙니다. Cu-BTC로 확장하려면 구리 결합 자리와 결정 구조를 포함하는 별도 모델이 필요합니다.
 
-## 5. 결론, 한계, 다음 단계
+## 7. 재현과 출처
 
-**결론** · 앞선 방향 스캔은 T자형이 정면 배치보다 유리한 에너지 우물을 가짐을 보였습니다. 그러나 그 바닥의 `−20.780 kJ/mol`은 작은 기저 집합에서 크게 과장된 미보정 값이었습니다. **같은 좌표에서** CP 보정 후 `def2-SVP`는 `−12.580`, `def2-TZVP`는 `−11.904`, `def2-TZVPD`는 `−10.315 kJ/mol`입니다. CP 보정량이 `+8.200 → +1.071 → +0.231 kJ/mol`로 감소한 것이 이번 실험의 핵심 관찰입니다.
+Windows PowerShell에서 양자화학 ORCA 7.0을 설치한 뒤 실행합니다. 다른 PC에서는 `ORCA_BIN`에 ORCA 실행 파일의 전체 경로를 지정합니다.
 
-**한계** · CP·기저 집합 비교는 **T자형 한 좌표**에서만 했습니다. 세 기저 집합별로 구조를 다시 최적화하지 않았고, 거리 곡선 전체에도 CP를 적용하지 않았습니다. 함수형 오차, 진동수·영점에너지, 온도·엔트로피, 용매, 다른 회전각과 많은 분자의 통계적 평균도 남아 있습니다. [Wheatley와 Harvey (2011)](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)의 약 `−11.8 kJ/mol`은 **다른 구조·방법의 문헌 참고값**이지 이번 계산의 정답선이 아닙니다.
+```powershell
+py -3 -m pip install -r requirements-plot.txt
+py -3 scan_cp_curve.py
+py -3 plot_cp_curve.py
+py -3 -m pip install -r requirements-animation.txt
+py -3 animate_approach.py
+```
 
-**다음 단계** · T자형 주변 거리도 큰 기저 집합과 CP로 다시 계산해 **보정된 곡선**을 만들고, CO₂의 중간 회전각과 구조 최적화·진동수 계산을 살펴봅니다. Cu-BTC 흡착을 주장하려면 실제 결정·구리 결합 자리와 다수의 CO₂/H₂O 배치를 포함하는 별도 모델이 필요합니다.
-
-## 6. 데이터 출처와 참고 문헌
-
-- **직접 생성한 데이터:** 초기 좌표는 예제용으로 정한 [`inputs/`](inputs/)에서 시작했고, 최적화된 단독 분자 좌표는 [H₂O](results/water_opt.xyz)와 [CO₂](results/co2_opt.xyz)에 있습니다. 이번 CP 비교의 다섯 원시 에너지는 [`bsse_basis.csv`](results/bsse_basis.csv)와 [ORCA 출력 발췌](results/bsse_basis_output_excerpts.txt)에서 추적할 수 있습니다. 앞선 [방향 비교](results/orientation_scan.csv)와 [한 방향 거리 스캔](results/distance_scan.csv)도 이 저장소에서 직접 계산했습니다. 숫자는 문헌에서 복사하지 않았습니다.
-- **처음 배우는 이론:** [DFT·기저 집합·BSSE·유령 원자 해설](theory/README.md). 원전은 [OpenStax의 분자 간 상호작용](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules), [ORCA 7.0 counterpoise](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)와 [D4 매뉴얼](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html).
-- **비교할 논문:** [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) — 물–CO₂의 여러 방향·거리에 대한 퍼텐셜 에너지 표면과 문헌값; [Kieninger & Ventura, 물–CO₂ 복합체의 구조와 에너지 계산 연구](https://www.sciencedirect.com/science/article/pii/S0166128096047707) — 계산법에 따른 차이를 읽을 때 참고.
-- **후속 구조 자료:** [NIST CCCBDB](https://cccbdb.nist.gov/geometries.asp)와 [PubChem 3D 구조](https://pubchem.ncbi.nlm.nih.gov/docs/3d-structure-viewer)를 다음 입력 구조의 출처로 사용할 수 있습니다. 이번 입력에는 사용하지 않았습니다.
+- **데이터 출처:** 처음 좌표는 이 저장소의 [`inputs/`](inputs/)에서 정했습니다. 구조 최적화로 얻은 [물](results/water_opt.xyz)·[CO₂](results/co2_opt.xyz) 좌표를 후속 계산에 사용했습니다. CP 곡선의 각 복합체·유령 원자 에너지는 [CSV](results/cp_curve.csv)와 [ORCA 출력 발췌](results/cp_curve_output_excerpts.txt)에서 추적할 수 있습니다. 논문 숫자를 CSV에 복사하지 않았습니다. 원시 ORCA 출력은 로컬 `runs/`에 남고 Git에서는 제외합니다.
+- **이론:** [처음 배우는 DFT·기저 집합·BSSE](theory/README.md), [ORCA 7.0 counterpoise](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html), [ORCA D4](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html).
+- **비교 문헌:** [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) — 여러 방향의 물–CO₂ 퍼텐셜 에너지 표면.
 
 ---
 
-**H₂O···CO₂ DFT 연구노트** · 계산 데이터는 로컬 ORCA 7.0 출력에서 생성 · [English](README.en.md) · [맨 위로](#top)
+**H₂O···CO₂ DFT 연구노트** · 저장소의 현재 계산·그림·해석을 한 문서에 누적 · [English](README.en.md) · [맨 위로](#top)

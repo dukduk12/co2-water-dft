@@ -99,6 +99,10 @@ ORCA 출력에서 물의 D4 항은 물만 계산할 때와 CO₂를 유령으로
 
 이 수치들은 **T자형, 물 O–CO₂ C 거리 2.70 Å, 고정된 분자 내부 구조**에서의 에너지 차이입니다. 기저 집합별 구조 최적화 결과나 실험 결합열이 아닙니다. [연구노트의 그림과 결론](../README.md)을 함께 보세요.
 
+## 8. 접근 영상은 실제 충돌인가?
+
+[연구노트의 GIF](../results/approach_static_scan.gif)는 계산한 좌표를 먼 거리부터 가까운 거리까지 **순서대로 재생한 그림**입니다. 각 프레임은 별도의 `SP` 계산입니다. 실제 충돌을 계산하려면 초기 위치뿐 아니라 **속도와 시간 간격**을 정하고 다음 순간의 원자 위치를 계속 계산하는 **분자 동역학(MD)**이 필요합니다. [ORCA의 MD 설명](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)을 참고하세요. 따라서 영상의 재생 속도는 실제 분자의 속도나 경과 시간을 뜻하지 않습니다.
+
 ## 참고 자료
 
 - [ORCA 7.0: Boys–Bernardi counterpoise와 유령 원자](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)

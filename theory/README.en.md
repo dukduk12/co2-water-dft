@@ -99,6 +99,10 @@ The five underlying energies per basis set are in the [CSV](../results/bsse_basi
 
 All numbers refer to a **fixed T-shaped geometry with water O–CO₂ C distance 2.70 Å**. They are neither separately optimized geometries for each basis nor experimental binding enthalpies. See the [research note and plots](../README.en.md).
 
+## 8. Is the approach video a real collision?
+
+The [research-note GIF](../results/approach_static_scan.gif) plays the sampled coordinates **in order from far to near**. Each frame is an independent `SP` calculation. A real collision calculation needs initial **velocities and time steps**, then propagates atomic positions through **molecular dynamics (MD)**. See the [ORCA MD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html). The video's playback speed is not a physical molecular speed or elapsed time.
+
 ## Sources
 
 - [ORCA 7.0: Boys–Bernardi counterpoise and ghost atoms](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)

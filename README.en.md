@@ -1,12 +1,40 @@
-# CO₂–H₂O DFT starter
+<a id="top"></a>
 
-This is the **English guide**. [한국어로 읽기](README.md).
+# CO₂–H₂O DFT research note
+
+> **Research question:** When one water molecule and one CO₂ molecule are placed in the chosen arrangement in vacuum, is their DFT-D4 calculated energy lower than the sum of the separately optimized molecules at the same computational level?
+
+**Status:** calculation and plot verified · **Calculation date:** 2026-12-14 · **Documentation updated:** 2026-12-15
+
+**Quick links:** [한국어](README.md) · [Inputs](inputs/) · [Results CSV](results/energies.csv) · [Energy plot](results/association_energy.png) · [Optimized coordinates](results/water_co2.xyz)
 
 ## What this project does
 
 ORCA 7.0.0 calculates three systems separately: one water molecule (H₂O), one carbon dioxide molecule (CO₂), and a structure containing both molecules (H₂O···CO₂). It compares their energies to estimate the **energy difference when the two molecules are together in the chosen starting arrangement**. These are real calculations, but they do not model a Cu-BTC crystal or a gas adsorption experiment.
 
 ![Energy relative to separate molecules](results/association_energy.png)
+
+## Research design: what did we test?
+
+| Item | Choice in this project |
+| --- | --- |
+| Claim under examination | For **this one starting arrangement**, optimized H₂O···CO₂ has lower energy than the sum of separately optimized H₂O and CO₂ (`ΔE < 0`). |
+| Comparison | The sum of the separate-molecule energies versus the energy of a complex containing both molecules. |
+| Held constant | `B3LYP D4 def2-SVP Opt TightSCF` in all three jobs; neutral charge, singlet spin state, isolated gas-phase atom sets. |
+| Observables | Geometry-optimization convergence, final DFT-D4 energies (Eh), association-energy difference `ΔE` (kJ/mol), and final atomic coordinates. |
+| Scope of the conclusion | Only the **sign and magnitude of the calculated-energy difference** for these settings and this starting arrangement. No adsorption, solubility, reaction, or experimental equilibrium is established. |
+
+## The organic-chemistry idea
+
+[OpenStax *Organic Chemistry* §2.12](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules) introduces noncovalent interactions through electrostatic orientation, dispersion forces, and hydrogen bonding. This project asks about **intermolecular association**, not a reaction forming a new covalent bond. It does **not** calculate the reaction `CO₂ + H₂O → H₂CO₃` to form carbonic acid.
+
+Water has a bent shape and a permanent dipole. As the [MIT molecular-polarity notes](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf) explain, the bond dipoles cancel in linear CO₂. Relative position and orientation can still change electrostatic and dispersion interactions between the molecules. An O–H···O contact may be considered, yet **one total-energy value cannot identify hydrogen bonding as the cause**. No energy-decomposition calculation was performed.
+
+## Physical and computational basis
+
+For a given arrangement of atomic nuclei, the electronic-structure method approximates the energy. Moving atoms toward lower energy is a **geometry optimization on a potential-energy surface**. In ORCA, `B3LYP` is a Kohn–Sham DFT functional, `D4` adds a dispersion-energy correction, and `def2-SVP` is the basis set used to represent the electronic state. This setup follows the [ORCA optimization tutorial](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html) and [D4 documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html).
+
+The energies of three systems are calculated **with the same method** and subtracted so the atom counts balance. The result is a difference between **DFT energies plus the empirical D4 correction** for isolated molecules in vacuum. It is not a Gibbs free energy `ΔG` including temperature and entropy, or an experimental adsorption enthalpy.
 
 ## What is a “system”?
 
@@ -21,6 +49,23 @@ A system is **all the atoms included in one calculation**. It also needs initial
 Water is **explicitly included** as three atoms in the complex input. It is not added automatically from air or a solvent. The same applies to CO₂. There are no other molecules, temperature, pressure, liquid water, or Cu-BTC atoms in the model. The coordinates are a human-selected starting guess; `Opt` searches for a lower-energy structure near that guess.
 
 ## What each program and file does
+
+### Toolchain (as in a development project)
+
+| Tool | Verified version | Role in this project |
+| --- | --- | --- |
+| ORCA | 7.0.0 | DFT geometry optimization and energy for three systems: the **calculation engine**. |
+| Python | 3.13.1 | Automates ORCA jobs, verifies outputs, and writes the results CSV. |
+| Matplotlib | 3.10.3 | Produces PNG and SVG plots from the CSV. |
+| Git / GitHub | Private `main` repository | Version control for code, inputs, small results, and documentation. |
+| Avogadro 2 | 2.1.0 installed | Optional viewer for `.xyz`; **not used in the numerical calculation**. |
+
+### Data flow
+
+```mermaid
+flowchart LR
+  A["Three .inp inputs"] --> B["run.py: launch"] --> C["ORCA: DFT-D4 calculation"] --> D["runs/: raw outputs"] --> E["run.py: parse energies"] --> F["results/energies.csv"] --> G["plot_results.py"] --> H["Energy figure"]
+```
 
 | Item | Role |
 | --- | --- |
@@ -92,6 +137,8 @@ Running these inputs with ORCA 7.0.0 gave the following energies in Hartree (Eh)
 
 The plot sets the **sum of the separate H₂O and CO₂ energies to zero** and shows only the complex relative to that reference. The negative value says that this particular optimized arrangement has a lower calculated energy than the separated molecules.
 
+In the optimized coordinates, the closest water H to CO₂ O distance is approximately **2.50 Å**. A distance or negative `ΔE` alone does not establish a particular bond type. A more extensive [water–CO₂ dimer study by Wheatley and Harvey](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf) found its most negative interaction energy for a near T-shaped arrangement with the water O close to the CO₂ C. This repository did not search those alternative arrangements.
+
 ## What this result cannot establish
 
 This is an **uncorrected association energy from one starting geometry**. It does not prove that the lowest-energy arrangement was found. No frequency calculation was used to confirm a local minimum. The calculation does not account for basis-set superposition error (BSSE), zero-point energy, temperature and entropy, solvent, or method and basis-set convergence. It must not be presented as an experimental heat of adsorption or as CO₂ adsorption in Cu-BTC.
@@ -100,7 +147,18 @@ A useful next step is to vary the starting orientation and distance of CO₂, th
 
 ## References
 
+- [OpenStax *Organic Chemistry*, §2.12: Noncovalent interactions between molecules](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
+- [MIT OpenCourseWare: VSEPR and molecular polarity](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf)
+- [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI: 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)
 - [ORCA 7.0 input and output](https://www.faccts.de/docs/orca/7.0/tutorials/first_steps/input_output.html)
 - [ORCA 7.0 DFT single-point energies](https://www.faccts.de/docs/orca/7.0/tutorials/prop/single_point.html)
 - [ORCA 7.0 geometry optimization](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html)
 - [ORCA 7.0 dispersion corrections](https://www.faccts.de/docs/orca/7.0/tutorials/prop/disp.html)
+
+---
+
+**Project footer · CO₂–H₂O DFT research note**
+
+Data provenance: this repository's [`inputs/`](inputs/) and ORCA 7.0.0 calculations summarized in [`results/`](results/). Large raw outputs and the ORCA binaries are excluded.
+
+Scope: educational, one-arrangement pilot · [한국어](README.md) · [Back to top](#top)

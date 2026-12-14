@@ -1,12 +1,40 @@
-# CO₂–H₂O DFT 연습 / CO₂–H₂O DFT starter
+<a id="top"></a>
 
-**한국어 안내**입니다. [Read in English](README.en.md).
+# CO₂–H₂O DFT 계산 연구 노트
+
+> **연구 질문:** 진공 중에 물 분자 하나와 CO₂ 분자 하나를 선택한 배치로 놓았을 때, 같은 계산 조건에서 두 분자를 따로 최적화한 경우보다 DFT-D4 계산 에너지가 낮은가?
+
+**상태:** 계산·그림 검증 완료 · **계산일:** 2026-12-14 · **문서 갱신:** 2026-12-15
+
+**바로 가기:** [English](README.en.md) · [입력 파일](inputs/) · [결과 CSV](results/energies.csv) · [에너지 그림](results/association_energy.png) · [최적화 좌표](results/water_co2.xyz)
 
 ## 이 프로젝트가 하는 일
 
 물 분자 하나(H₂O), 이산화탄소 분자 하나(CO₂), 두 분자를 함께 놓은 구조(H₂O···CO₂)를 각각 ORCA 7.0.0으로 계산합니다. 세 구조의 에너지를 비교해 **선택한 시작 배치에서 두 분자가 함께 있을 때의 에너지 차이**를 구합니다. 실제로 계산한 예제이며, Cu-BTC 결정이나 기체 흡착 실험을 모델링한 결과는 아닙니다.
 
 ![분리된 분자를 0으로 둔 에너지 비교](results/association_energy.png)
+
+## 연구 설계: 무엇을 확인했나요?
+
+| 구분 | 이 프로젝트에서 정한 내용 |
+| --- | --- |
+| 검증할 주장 | 이 **한 시작 배치**에서 최적화된 H₂O···CO₂의 에너지가, 따로 최적화한 H₂O와 CO₂의 에너지 합보다 낮다 (`ΔE < 0`). |
+| 비교 대상 | 분리된 H₂O + CO₂의 에너지 합과 두 분자를 함께 넣은 복합체의 에너지. |
+| 동일하게 유지한 조건 | 세 계산 모두 `B3LYP D4 def2-SVP Opt TightSCF`, 중성 전하, 싱글렛, 진공 중 고립된 원자 집합. |
+| 관찰량 | 구조 최적화의 수렴 여부, 최종 DFT-D4 에너지(Eh), 결합 에너지 차이 `ΔE`(kJ/mol), 최종 원자 좌표. |
+| 판정 범위 | 이 계산 조건과 시작 배치에 대한 **계산 에너지 차이의 부호와 크기**만 확인한다. 실제 흡착성, 용해도, 반응성이나 실험 평형은 판정하지 않는다. |
+
+## 유기화학에서 가져온 이론
+
+[OpenStax *Organic Chemistry* 2.12절](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)은 분자 사이의 비공유 상호작용을 극성에 따른 정전기적 상호작용, 분산력, 수소 결합의 관점에서 설명합니다. 이 프로젝트는 **새 공유 결합을 만드는 반응**이 아니라, 물과 CO₂를 가까이 놓았을 때의 **분자 간 회합**을 묻습니다. 따라서 `CO₂ + H₂O → H₂CO₃` 같은 탄산 생성 반응을 계산한 것이 아닙니다.
+
+물은 굽은 구조와 영구 쌍극자를 갖습니다. [MIT의 분자 극성 자료](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf)는 선형 CO₂의 결합 쌍극자가 상쇄됨을 설명합니다. 두 분자의 상대 위치와 방향에 따라 전기적 상호작용과 분산력이 달라질 수 있습니다. 물의 O–H와 CO₂의 O 사이 접촉을 생각해 볼 수 있으나, **현재 총 에너지 하나만으로 ‘수소 결합이 원인’이라고 단정할 수 없습니다**. 각 상호작용의 기여를 분리하는 계산은 수행하지 않았습니다.
+
+## 물리학·계산화학적 기반
+
+원자핵을 특정 좌표에 놓으면 전자구조 계산이 그 배치의 에너지를 근사합니다. 원자를 조금씩 옮겨 에너지가 낮아지는 방향을 찾는 것이 **퍼텐셜 에너지 표면 위의 구조 최적화**입니다. ORCA의 `B3LYP`는 Kohn–Sham DFT 함수형이고, `D4`는 이 계산에서 중요한 분산 에너지를 더하는 보정입니다. `def2-SVP`는 전자 상태를 수치적으로 표현하는 기저 집합입니다. [ORCA 구조 최적화 안내](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html)와 [D4 설명](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)을 기준으로 했습니다.
+
+세 계에서 **같은 방법으로 계산한 에너지**를 원자 수가 맞도록 빼서 `ΔE`를 얻습니다. 이 값은 진공 중 고립 분자의 **DFT 에너지와 경험적 D4 보정을 합친 값의 차이**입니다. 온도·엔트로피를 포함한 깁스 자유에너지 `ΔG`나 실험 흡착열이 아닙니다.
 
 ## ‘계(system)’는 무엇인가요?
 
@@ -21,6 +49,23 @@
 물은 공기나 용매에서 자동으로 들어온 것이 아닙니다. 복합체 입력 파일에 H₂O 원자 세 개를 **명시적으로 넣었습니다**. CO₂도 마찬가지입니다. 다른 분자, 온도, 압력, 액체 물, Cu-BTC 원자는 이 계에 없습니다. 시작 좌표는 사람이 정한 출발점이고, `Opt`가 그 주변에서 에너지가 낮은 구조를 찾습니다.
 
 ## 각 프로그램과 파일의 역할
+
+### 사용한 도구 (개발 프로젝트의 기술 스택)
+
+| 도구 | 확인한 버전 | 이 프로젝트에서 한 일 |
+| --- | --- | --- |
+| ORCA | 7.0.0 | 세 계의 DFT 구조 최적화와 에너지 계산. **계산 엔진**. |
+| Python | 3.13.1 | ORCA 작업 자동 실행, 출력 검증, 결과 CSV 생성. |
+| Matplotlib | 3.10.3 | CSV의 `ΔE`를 PNG·SVG로 시각화. |
+| Git / GitHub | 비공개 `main` 저장소 | 코드, 입력, 작은 결과와 문서의 버전 관리. |
+| Avogadro 2 | 2.1.0 설치됨 | `.xyz` 구조를 열어 볼 수 있는 선택 도구. **이번 수치 계산에는 사용하지 않음**. |
+
+### 데이터 흐름
+
+```mermaid
+flowchart LR
+  A["세 .inp 입력"] --> B["run.py: 실행"] --> C["ORCA: DFT-D4 계산"] --> D["runs/: 원시 출력"] --> E["run.py: 에너지 추출"] --> F["results/energies.csv"] --> G["plot_results.py"] --> H["에너지 그림"]
+```
 
 | 항목 | 역할 |
 | --- | --- |
@@ -92,6 +137,8 @@ ORCA 7.0.0으로 이 입력을 실행해 얻은 값은 다음과 같습니다. �
 
 이 그림에서는 **서로 떨어진 H₂O + CO₂의 에너지 합을 0**으로 두고 복합체의 상대 에너지만 표시했습니다. 음수는 이 특정 최적화 구조가 분리된 두 분자보다 계산상 에너지가 낮다는 뜻입니다.
 
+최적화된 좌표에서 물의 H와 가까운 CO₂의 O 사이 거리는 약 **2.50 Å**입니다. 거리 하나나 음의 `ΔE`만으로 특정 결합 유형을 확정할 수 없습니다. [Wheatley와 Harvey의 물–CO₂ 이량체 연구](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)는 물의 O가 CO₂의 C에 가까운 T자형 배치에서 가장 낮은 상호작용 에너지를 보고합니다. 이 저장소는 그 여러 배치를 탐색하지 않았습니다.
+
 ## 이 값으로 말할 수 없는 것
 
 이 값은 **한 시작 배치에 대한, 보정하지 않은 결합(association) 에너지**입니다. 가장 안정한 배치를 찾았다고 증명하지 않았습니다. 진동수 계산으로 극소점인지 확인하지 않았고, 기저 집합 중첩 오차(BSSE), 영점 진동 에너지, 온도·엔트로피, 용매 효과, 함수형·기저 집합 수렴성도 평가하지 않았습니다. 따라서 실험 흡착열이나 Cu-BTC의 CO₂ 흡착 에너지로 해석하면 안 됩니다.
@@ -100,7 +147,18 @@ ORCA 7.0.0으로 이 입력을 실행해 얻은 값은 다음과 같습니다. �
 
 ## 참고
 
+- [OpenStax *Organic Chemistry*, 2.12: 분자 간 비공유 상호작용](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
+- [MIT OpenCourseWare: VSEPR와 분자 극성](https://live.ocw.mit.edu/courses/3-091-introduction-to-solid-state-chemistry-fall-2018/c8f459cf1366e48d0638df989419d11d_MIT3_091F18_REC9.pdf)
+- [Wheatley & Harvey, *J. Chem. Phys.* **134**, 134309 (2011), DOI: 10.1063/1.3574345](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)
 - [ORCA 7.0: 입력 파일 형식](https://www.faccts.de/docs/orca/7.0/tutorials/first_steps/input_output.html)
 - [ORCA 7.0: DFT 단일점 에너지](https://www.faccts.de/docs/orca/7.0/tutorials/prop/single_point.html)
 - [ORCA 7.0: 구조 최적화](https://www.faccts.de/docs/orca/7.0/tutorials/prop/geoopt.html)
 - [ORCA 7.0: 분산 보정](https://www.faccts.de/docs/orca/7.0/tutorials/prop/disp.html)
+
+---
+
+**Project footer · CO₂–H₂O DFT 계산 연구 노트**
+
+데이터 출처: 이 저장소의 [`inputs/`](inputs/)와 ORCA 7.0.0 실행 결과 [`results/`](results/). 대용량 원시 출력과 ORCA 본체는 저장소에 포함하지 않습니다.
+
+범위: 교육용 1배치 계산 · [English](README.en.md) · [맨 위로](#top)

@@ -1,4 +1,4 @@
-# 처음 배우는 사람을 위한 이론: DFT, 기저 집합, BSSE
+# 처음 배우는 사람을 위한 이론: 화학정보학, DFT, MD, 기저 집합, BSSE
 
 [연구노트로 돌아가기](../README.md) · [English](README.en.md)
 
@@ -14,7 +14,19 @@
 | 에너지 단위 | ORCA는 Hartree(`Eh`)를 출력합니다. 이 저장소는 `1 Eh = 2625.499638 kJ/mol`로 환산합니다. |
 | `SP`와 `Opt` | `SP`는 **주어진 좌표 그대로** 에너지를 계산합니다. `Opt`는 좌표를 움직여 더 낮은 에너지 구조를 찾습니다. 이번 BSSE 비교는 모두 `SP`입니다. |
 
-이 계산은 컴퓨터 안에서 원자를 한 좌표씩 **정적으로** 놓아 본 것입니다. 실제 분자가 시간에 따라 움직이는 모습을 직접 추적한 분자 동역학 시뮬레이션은 아닙니다.
+이 노트에는 두 종류의 계산이 있습니다. 거리·방향·BSSE 곡선은 원자를 정해 둔 좌표에 놓은 **정적 계산**이고, 마지막 충돌은 좌표와 속도를 시간에 따라 갱신한 **DFT 기반 MD**입니다.
+
+### 같은 분자를 보는 세 가지 관점
+
+| 관점 | 무엇을 표현하나 | 질문의 예 |
+| --- | --- | --- |
+| 화학정보학 | 원자와 결합을 잇는 **분자 그래프**; SMILES, SMARTS, 지문 | 카복실산 구조가 있는가? 비슷한 분자는 무엇인가? |
+| 양자화학/DFT | 원자핵 좌표에서의 **전자밀도와 에너지** | 이 배치에서 전자는 어디에 분포하며 에너지는 얼마인가? |
+| 분자 동역학(MD) | 시간에 따른 **원자 위치와 속도** | 접근한 뒤 충돌하고 되돌아가는가? |
+
+`RDKit`은 첫 관점의 구조 검색·변환·서술자 계산에, `ORCA`는 이 저장소의 전자구조·힘 계산에, `Avogadro`는 구조와 계산 결과의 시각화에 쓰입니다. `Python`은 계산 조건을 만들고 ORCA 실행·결과 수집·시간 적분·그림 생성을 자동화합니다. **도구 이름보다 입력과 출력이 무엇인지** 구분하는 것이 중요합니다. [ORCA의 계산 종류](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/basics.html) · [Avogadro의 궤도 시각화](https://avogadro.cc/docs/tutorials/viewing-molecular-orbitals.html)
+
+비슷한 연구에서 [Gaussian](https://gaussian.com/)·[Psi4](https://psicode.org/)도 분자 양자화학에, [Quantum ESPRESSO](https://www.quantum-espresso.org/manifesto/)는 주기적 물질의 전자구조에, [GROMACS](https://www.gromacs.org/about.html)·[AMBER](https://ambermd.org/)·[OpenMM](https://openmm.org/)은 MD에 사용됩니다. **이 저장소에서 실제 실행한 것은 ORCA와 Python**이며, 다른 프로그램의 이름은 분야의 도구 지도를 이해하기 위한 예시입니다. 특정 프로그램이 DFT나 MD 전체를 뜻하지는 않습니다.
 
 ## 1. 분자 사이의 에너지를 왜 계산할까?
 
@@ -34,11 +46,51 @@
 
 거리 `R`에 따른 에너지를 `V(R)`라 하면, 거리 방향의 힘은 `F_R = −dV/dR`입니다. 우물의 바닥에서는 **그 방향으로의 힘이 균형**을 이룹니다. 하지만 분자가 회전하거나 내부 구조가 바뀔 수 있다면 다른 곳이 더 낮을 수도 있습니다. 이번 연구노트의 곡선은 두 분자의 내부 구조와 방향을 고정한 **퍼텐셜 에너지 표면의 단면**입니다. 익숙한 Lennard–Jones 곡선과 모양은 비슷해도 그 식을 맞춘 결과는 아닙니다.
 
+**왜 T자형을 살폈나?** CO₂의 전체 영구 쌍극자는 선형 대칭 때문에 0이지만, 위치마다 정전기적 환경이 같지는 않습니다. 물 O 쪽 전자 분포와 CO₂ C 쪽의 상대적으로 전자 부족한 영역이 마주 보는 배치를 **검사할 가설**로 삼았습니다. 정전기, 분극, 분산, 교환 반발 등이 모두 총 에너지에 기여할 수 있습니다. 이번 총에너지 곡선만으로 어느 항이 얼마인지 분해하거나 전하 이동을 입증하지 않았습니다. T자형은 **미리 고정한 접근 방향**이며, 전체 방향·구조를 최적화해 유일한 최저 에너지 구조라고 밝힌 결과가 아닙니다. [유기화학의 분자 간 힘](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
+
 ## 3. DFT와 D4는 무엇인가?
 
 원자핵 위치를 정해 두고 전자의 에너지를 풀어야 하지만 정확한 해를 구하기는 어렵습니다. **밀도범함수이론(DFT)**은 전자 밀도를 이용해 에너지를 근사하는 방법입니다. 여기서는 `B3LYP`라는 함수형을 사용했습니다. ORCA가 양자화학 계산을 수행합니다.
 
 **분산력**은 전자 밀도의 순간적인 요동과 관련된 인력입니다. `D4`는 이런 효과를 보완하는 에너지 항입니다. [ORCA 매뉴얼](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)에 따르면 `FINAL SINGLE POINT ENERGY`에 D4가 이미 들어 있습니다. 따라서 D4 항을 결과에 다시 더하면 **이중 계산**입니다. 총 상호작용 에너지는 분산력만의 에너지가 아닙니다.
+
+### 전자밀도와 ORCA 입력을 처음 읽는 법
+
+전자밀도 `ρ(r)`는 공간의 한 위치 `r` 부근에 전자가 얼마나 분포하는지를 나타냅니다. 닫힌 껍질의 Kohn–Sham 표현에서는 점유 궤도 `ψᵢ`로 `ρ(r) = 2 Σ점유 |ψᵢ(r)|²`처럼 씁니다. `2`는 각 공간 궤도를 반대 스핀의 전자 두 개가 점유한다는 조건에서 나옵니다. ORCA는 선택한 함수형·기저 집합으로 자기일관장(SCF) 계산을 반복해 이 전자 상태를 근사합니다. **함수형**은 교환·상관 효과를 어떻게 근사할지, **기저 집합**은 궤도를 어떤 유한한 함수 조합으로 표현할지 정합니다. [ORCA의 DFT·SCF 설정](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/basics.html)
+
+다음은 **명령어를 읽기 위한 CO₂ 예시**이며, 이번 저장소에서 수행한 T자형 복합체 계산의 입력은 아닙니다.
+
+```text
+! B3LYP D4 def2-TZVP Opt Freq TightSCF
+
+* xyz 0 1
+C  0.000  0.000  0.000
+O  0.000  0.000  1.160
+O  0.000  0.000 -1.160
+*
+```
+
+| 입력 | 뜻 | 결과를 읽을 때 주의할 점 |
+| --- | --- | --- |
+| `B3LYP`, `D4` | DFT 함수형과 분산 보정 | 계산법의 선택이지 정확도 보증은 아님 |
+| `def2-TZVP` | 전자 궤도를 표현할 기저 집합 | 더 큰 기저에서도 에너지 차이의 수렴 확인 필요 |
+| `Opt`, `Freq` | 구조 최적화 후 진동수 계산 | 국소 최소점 확인에는 허수 진동수 유무도 확인 |
+| `TightSCF` | 더 엄격한 전자 상태 수렴 기준 | 정상 종료와 수렴 메시지를 출력에서 확인 |
+| `xyz 0 1` | 좌표 형식, 총전하 `0`, 스핀 다중도 `1` | 실제 분자의 전하·스핀 상태에 맞춰 지정 |
+
+이번 거리 스캔은 **고정 좌표의 `SP`**, 충돌 MD는 **각 좌표의 `EnGrad`로 에너지와 힘을 계산**했습니다. `Opt Freq` 예시를 돌린 것처럼 T자형 복합체의 국소 최소점이나 진동수를 확인했다고 주장하지 않습니다. ORCA가 수치 계산을 맡아도 어떤 구조·함수형·기저 집합·용매 모델을 택할지, 결과가 수렴했고 질문에 맞는지는 연구자가 검증해야 합니다.
+
+### 전자구름 그림에서 무엇을 볼 수 있나?
+
+| 그림 | 뜻 | 이 저장소의 상태 |
+| --- | --- | --- |
+| 전체 전자밀도 | 모든 점유 궤도가 만드는 전자 분포. 표면은 선택한 **등밀도값**의 경계 | `43 fs`의 3D CUBE와 14개 시점의 `x–z` 단면 영상 생성 |
+| HOMO/LUMO | 각각 가장 높은 점유/가장 낮은 비점유 분자 궤도의 함수 모양 | `43 fs` CUBE 생성. 두 색은 **궤도 함수의 위상 부호**이지 양·음 전하가 아님 |
+| 정전기 퍼텐셜(ESP) | 양의 시험 전하가 공간에서 느끼는 정전기적 퍼텐셜 | 아직 계산하지 않음. 단순 원자 전하 그림과 동일하지 않음 |
+| 전자밀도 차이 | 복합체 밀도에서 **같은 좌표**의 두 단독 분자 밀도를 뺀 `Δρ = ρAB − ρA − ρB` | 아직 계산하지 않음. 세 밀도를 같은 격자·좌표·계산 조건에서 맞춰야 함 |
+| 스핀 밀도 | α와 β 스핀 전자 밀도의 차이 | 이번 중성 싱글렛 계의 주된 질문이 아님 |
+
+전자밀도 영상은 **원자핵이 움직인 각 시점마다 계산한 바닥상태 밀도**를 이어 보여 줍니다. 전자를 실시간으로 추적한 전자 동역학은 아닙니다. Avogadro가 CUBE 좌표를 읽고 물 O와 CO₂ C 사이에 자동으로 그린 막대도 결합 형성의 증거가 아닙니다. 전자밀도 표면이 이어져 보이는 것만으로 전하 이동이나 공유결합을 판정할 수 없습니다. [ORCA의 밀도·궤도 CUBE 출력](https://www.faccts.de/docs/orca/7.0/manual/contents/utilitiesvisualization/plots.html) · [Avogadro 표면 메뉴](https://avogadro.cc/docs/menus/analyze-menu.html)
 
 ## 4. 기저 집합은 왜 필요한가?
 
@@ -105,11 +157,34 @@ ORCA 출력에서 물의 D4 항은 물만 계산할 때와 CO₂를 유령으로
 
 [이번 저장소의 실제 DFT-MD 영상](../results/aimd_collision.mp4)은 그 다음 단계입니다. 핵심은 `힘 = −에너지의 위치 기울기`와 `힘 = 질량 × 가속도`입니다. 시작 속도를 준 뒤 매 `0.5 fs`마다 ORCA가 현재 원자 배치의 힘을 계산하고, Python이 그 힘으로 원자 위치와 속도를 갱신합니다. 따라서 물과 CO₂가 접근하고 꺾이거나 멀어지는 결과는 미리 그려 넣은 이동 경로가 아니라 **초기 조건과 계산된 힘의 결과**입니다. [시간별 거리·에너지](../results/aimd_collision_plot.png)를 함께 보면, 속도 변화와 위치 에너지의 교환을 읽을 수 있습니다. 이것도 한 번의 진공 충돌이며 온도에서의 평균 행동은 아닙니다.
 
+고전 MD에서는 보통 힘장 `U(r)`의 기울기로 힘을 얻습니다. 이 저장소의 MD는 그 단계에서 **ORCA의 DFT 에너지 기울기**를 새로 계산하므로 DFT와 MD를 함께 쓰는 *Born–Oppenheimer형 DFT-MD*입니다. 원자핵은 고전적으로 움직이고, 매 시점 전자는 그 핵 배치의 바닥상태로 근사합니다. 이 차이 때문에 [전자밀도 단면 영상](../results/aimd_electron_density_slice.mp4)도 볼 수 있지만, 전자의 실제 시간 운동을 푼 것은 아닙니다. [ORCA의 ab initio MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
+
+## 화학정보학과 독성 예측으로 연결하기
+
+이 부분은 **후속 연구 제안**이며, 위 H₂O–CO₂ 계산에서 독성 예측 성능을 측정한 결과가 아닙니다. 화학정보학은 많은 분자의 구조를 빠르게 표현·검색하고, DFT는 선택한 분자의 전자 구조를 더 비싸게 계산합니다. 둘을 합쳐 “전자 구조 정보가 독성 또는 분해 예측에 실제로 도움이 되는가?”를 검증할 수 있습니다.
+
+| 비교군 | 입력 특징 | 질문 |
+| --- | --- | --- |
+| A | Morgan 지문 등 2D 구조 특징 | 단순 구조 기준선은 어느 정도인가? |
+| B | 그래프 신경망/D-MPNN | 학습된 구조 표현의 성능은? |
+| C | DFT 서술자만 | 전자 정보만으로 무엇을 설명하나? |
+| D | B + 동일 분자의 DFT 서술자 | 전자 정보가 B에 **추가 정보**를 주나? |
+
+후보 서술자는 쌍극자 모멘트, 부분 전하, 분극률, 궤도 에너지, 반응과 관련된 결합 해리 에너지 등입니다. 모두 동일한 계산 프로토콜을 쓰고, 화학종의 양성자화·이성질체·입체배치·용매 조건을 먼저 정의해야 합니다. HOMO/LUMO 에너지 하나가 독성의 보편적 원인이나 직접 측정한 활성화 장벽이라는 뜻은 아닙니다.
+
+검증에서는 **같은 분자가 훈련·평가에 중복되지 않게** 하고, 가능하면 scaffold 분할과 외부 데이터로 일반화를 확인합니다. DFT가 실패했거나 계산하지 못한 분자가 특정 독성군에 몰려 있다면 B와 D를 **동일한 분자 집합**에서 비교해야 합니다. 모델 용량, 데이터 누출, 라벨 품질을 통제하고 특징 제거 실험으로 DFT 정보의 추가 기여를 확인합니다. 비용이 큰 계산은 불확실성이 높은 분자에 선택적으로 적용하는 활성학습으로 확장할 수 있습니다.
+
+**공부 순서 제안:** 분자 궤도·전자밀도 → Hartree–Fock와 DFT의 차이 → 함수형·기저 집합·수렴 → 퍼텐셜 에너지 표면·구조 최적화 → 통계역학·MD → DFT 서술자를 이용한 ML 검증. 각 단계에서 본 저장소의 입력 한 개와 출력 한 개를 직접 읽는 것이 용어만 외우는 것보다 유용합니다.
+
 ## 참고 자료
 
 - [ORCA 7.0: Boys–Bernardi counterpoise와 유령 원자](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)
 - [ORCA 7.0: 기저 집합](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/basisset.html)
 - [ORCA 7.0: D4 분산 보정](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)
+- [ORCA 7.0: 궤도·전자밀도 CUBE 출력](https://www.faccts.de/docs/orca/7.0/manual/contents/utilitiesvisualization/plots.html)
+- [ORCA 7.0: ab initio MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
+- [Avogadro: 분자 궤도 시각화](https://avogadro.cc/docs/tutorials/viewing-molecular-orbitals.html)
+- [OpenStax Organic Chemistry: 분자 간 비공유 상호작용](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
 - [Wheatley & Harvey, 물–CO₂ 퍼텐셜 에너지 표면, *J. Chem. Phys.* **134**, 134309 (2011)](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf)
 
 ---

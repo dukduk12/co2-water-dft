@@ -8,7 +8,7 @@
 
 **Current conclusion** · For the fixed T-shaped geometry with `def2-TZVPD`, the lowest sampled CP-corrected point is `R = 2.8 Å`, `−10.886 kJ/mol`. In a separate actual DFT-MD collision, the molecules reached a closest distance of `1.749 Å` at `43 fs` and moved apart. These answer different questions.
 
-[Theory from the beginning](theory/README.en.md) · [한국어](README.md) · [Corrected curve CSV](results/cp_curve.csv) · [Approach video MP4](results/approach_static_scan.mp4) · [Calculation code](scan_cp_curve.py)
+[Theory and tools from the beginning](theory/README.en.md) · [한국어](README.md) · [Corrected curve CSV](results/cp_curve.csv) · [Approach video MP4](results/approach_static_scan.mp4) · [Calculation code](scan_cp_curve.py)
 
 ![T-shaped water–CO₂ energy versus distance before and after BSSE correction](results/cp_curve.png)
 
@@ -24,6 +24,17 @@ We examine the **noncovalent interaction** between one H₂O and one CO₂ molec
 All experiments contain **one molecule of each kind**, in vacuum, neutral and singlet. The energy curves are **static electronic-structure calculations** at specified geometries and orientations; the final collision experiment is **time-dependent DFT-MD** of the same six atoms. The model does not include a Cu-BTC crystal, many molecules in a real gas or solution, or adsorption uptake as a function of temperature and pressure.
 
 ## 2. Theory and energy definitions
+
+### Reading structures versus calculating electrons
+
+| Level | Input and question | Tool in this note |
+| --- | --- | --- |
+| **Cheminformatics** | Molecular graph, SMILES, SMARTS; which structures are present? | `RDKit` is useful for connectivity and descriptors but did not calculate these energies |
+| **Quantum chemistry/DFT** | 3D nuclear coordinates; approximate electron density, energy, and forces; why does energy depend on arrangement? | `ORCA` performed the electronic-structure calculations |
+| **Molecular dynamics (MD)** | Positions, velocities, and forces; how do atoms move in time? | `ORCA` DFT forces plus a `Python` time integrator |
+| **Visualization** | Make coordinates and density readable | `Avogadro` and `Matplotlib`; displayed bond lines may be inferred automatically |
+
+The collision therefore **combines DFT and MD**. Conventional classical MD often uses a predefined force field; here, ORCA supplied a fresh electronic-structure force at each time step. The [beginner theory guide](theory/README.en.md) explains tool roles, `SP` versus `Opt`/`Freq`/`EnGrad`, and electron density versus HOMO/LUMO.
 
 [Organic-chemistry intermolecular forces](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules) include electrostatics, dispersion, and hydrogen bonding. Linear CO₂ has zero net dipole, but still has an internal charge distribution and a quadrupole, so orientation matters. ORCA approximates electronic energy at each geometry with `B3LYP` DFT and adds a `D4` dispersion correction. **The curves are differences between total calculated energies, not dispersion-only curves.** [ORCA D4 documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)
 
@@ -103,13 +114,23 @@ Unlike the static distance scan above, this video shows **atomic positions obtai
 
 MD potential energy is the **uncorrected DFT energy at moving atomic coordinates**. Do not directly overlay its numerical values with the fixed-geometry, `def2-TZVPD`, CP-corrected curve above. This short trajectory with one initial orientation and velocity is not a collision probability or an equilibrium adsorption calculation.
 
+### Can the electron density be viewed as a movie?
+
+![ORCA DFT electron-density x–z slice in MD time order](results/aimd_electron_density_slice.gif)
+
+[Electron-density MP4](results/aimd_electron_density_slice.mp4) · [Rendering source](animate_aimd_density.py) · [Atomic-trajectory MP4](results/aimd_collision.mp4)
+
+Yes. We selected **14 snapshots** from `0–60 fs` and recalculated the `B3LYP-D4/def2-SVP` electron density with ORCA at each MD geometry. The movie displays an **x–z plane slice** of that density in time order; brighter colors indicate higher density. No frames are interpolated. Frame labels give physical MD time, while playback speed is for viewing. This is neither a movie of classical electron particles nor a real-time electron-dynamics calculation.
+
+There is no bond line between water and CO₂ in this rendering. Avogadro may generate one automatically from nearby atomic coordinates in a CUBE file; that line is not an ORCA bond assignment. At `43 fs`, the water O–CO₂ C separation is `1.749 Å`, the potential energy is `98.460 kJ/mol` above the starting value, and the molecules subsequently separate. **A connected-looking bright density region alone does not establish a new chemical bond.**
+
 ## 7. Conclusion and open questions
 
 **Conclusion** · Short-range repulsion and an intermediate-distance energy well remain after CP correction for this fixed T-shaped arrangement. The lowest `def2-TZVPD` sampled point is `R = 2.8 Å`, `−10.886 kJ/mol`; CP makes binding `0.216 kJ/mol` less favorable there. In actual DFT-MD, two molecules approaching quickly reached `1.749 Å` and then repelled. The **well bottom** is the lowest energy along a fixed-geometry coordinate; the **collision turning point** depends on initial kinetic energy and time-dependent forces. They need not coincide. Neither result predicts Cu-BTC uptake.
 
 **Limitations** · The static scans fix monomer geometries and the T-shaped orientation. The three-basis comparison was done at one `R = 2.70 Å` point; the CP curve uses only `def2-TZVPD`. MD allows all atoms to move, but represents one fast initial collision at `def2-SVP` without CP correction. We did not scan all angles, calculate equilibrium vibrations or zero-point energy, include temperature and entropy or solvent, test other functionals, or statistically sample many collisions. These numbers are neither experimental adsorption heats nor Cu-BTC CO₂ uptake predictions.
 
-**Next steps** · Optimize the T-shaped region and calculate frequencies to confirm a local minimum, then apply CP to other CO₂ angles to expand the energy surface. Modeling Cu-BTC needs a separate crystal model including copper binding sites.
+**Next steps** · Optimize the T-shaped region and calculate frequencies to confirm a local minimum, then apply CP to other CO₂ angles to expand the energy surface. Density-difference and electrostatic-potential calculations could probe electronic contributions, but the current density movie alone cannot establish charge transfer or a new bond. Modeling Cu-BTC needs a separate crystal model including copper binding sites. A possible connection to toxicity prediction and its validation design appears in the [theory guide's future-work note](theory/README.en.md#connecting-to-cheminformatics-and-toxicity-prediction).
 
 ## 8. Reproduction and sources
 
@@ -123,6 +144,7 @@ py -3 -m pip install -r requirements-animation.txt
 py -3 animate_approach.py
 py -3 run_aimd_collision.py
 py -3 animate_aimd_collision.py
+py -3 animate_aimd_density.py
 ```
 
 - **Data provenance:** Initial coordinates were chosen in this repository's [`inputs/`](inputs/). Optimized [water](results/water_opt.xyz) and [CO₂](results/co2_opt.xyz) coordinates support later calculations. Every complex and ghost-monomer energy in the CP curve can be traced through the [CSV](results/cp_curve.csv) and [ORCA output excerpts](results/cp_curve_output_excerpts.txt). No literature numbers were copied into the CSV. Large raw ORCA outputs remain under local `runs/` and are excluded from Git.

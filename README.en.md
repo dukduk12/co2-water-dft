@@ -2,21 +2,18 @@
 
 # H₂O···CO₂ interaction calculations
 
-This project calculates how the energy of one water molecule and one CO₂ molecule changes with **distance and orientation**, then compares that static picture with a **DFT molecular-dynamics collision**. ORCA provides electronic energies and forces; Python runs the scans, integration, and visualizations.
+**Research aim:** Calculate how H₂O–CO₂ interaction energy depends on separation and orientation, then compare it with a DFT molecular-dynamics trajectory from a prescribed initial velocity.
 
-[한국어](README.md) · [Foundations](theory/README.en.md) · [Collision video](results/aimd_collision.mp4) · [Calculation data](results/)
+<details>
+<summary>Contents and resources</summary>
 
-![ORCA](https://img.shields.io/badge/ORCA-7.0.0-34495E) ![DFT](https://img.shields.io/badge/DFT-B3LYP--D4-4B67A1) ![Python](https://img.shields.io/badge/Python-analysis%20%26%20MD-3776AB?logo=python&logoColor=white) ![BSSE](https://img.shields.io/badge/BSSE-Counterpoise-7A5C9E)
+- [Research aim](#1-research-aim) · [Settings](#2-calculation-settings-and-rationale) · [Calculation record](#3-cumulative-calculation-record) · [Results](#4-observed-results)
+- [Static approach animation](#5-static-approach-animation) · [DFT-MD collision](#6-dft-md-collision-trajectory) · [Conclusions and limitations](#7-conclusions-and-limitations) · [Reproduction and sources](#8-reproduction-and-sources)
+- [Foundations](theory/README.en.md) · [Collision MP4](results/aimd_collision.mp4) · [Calculation data](results/) · [한국어](README.md)
 
-**Lowest sampled fixed T-shaped point `2.8 Å · −10.886 kJ/mol` · Closest collision point `43 fs · 1.749 Å`**
+</details>
 
-[Question](#1-what-we-tested) · [Actual settings](#2-calculation-settings-and-rationale) · [Workflow](#3-cumulative-calculation-record) · [Results](#4-observations) · [Videos](#5-what-the-approach-animation-shows) · [Conclusions](#7-conclusion-and-open-questions) · [Reproduce](#8-reproduction-and-sources)
-
-> **How to read these numbers** · `−10.886 kJ/mol` is a CP-corrected fixed-geometry energy; `1.749 Å` is the turning point of a separate trajectory with initial velocity. They describe different measurements.
-
-![T-shaped water–CO₂ energy versus distance before and after BSSE correction](results/cp_curve.png)
-
-## 1. What we tested
+## 1. Research aim
 
 We examine the **noncovalent interaction** between one H₂O and one CO₂ molecule in a small model. The work goes beyond checking that ORCA runs by testing four connected questions:
 
@@ -66,7 +63,7 @@ The static curve uses `ΔE = E(water+CO₂) − E(water) − E(CO₂)`; the CP c
 
 Before comparing numbers across rows, check whether the **distance definition, water orientation, basis set, and static-versus-MD calculation** are the same. Compare the basis and CP effects at **identical fixed T-shaped coordinates**; read MD as a separate time-dependent motion.
 
-## 4. Observations
+## 4. Observed results
 
 ### Basis set and BSSE
 
@@ -82,6 +79,8 @@ The small basis gives the complex a large numerical advantage from borrowing fun
 
 ### CP-corrected distance curve
 
+![T-shaped water–CO₂ energy versus distance before and after BSSE correction](results/cp_curve.png)
+
 | Water O–CO₂ C distance `R` | Before CP | After CP | Interpretation |
 | ---: | ---: | ---: | --- |
 | 2.0 Å | +61.254 | +61.629 | Strong short-range repulsion |
@@ -96,11 +95,11 @@ Energies are in `kJ/mol`. With the **same `def2-TZVPD` basis**, the CP shift at 
 
 Dots are **calculated ORCA points**; lines merely connect them for reading. The bottom is the lowest **sampled** distance, not an exact continuous minimum. It is also not a vibration-corrected dissociation energy `D₀` or a temperature- and entropy-dependent free energy `ΔG`.
 
-### Orientation changes the interaction
+### Orientation dependence
 
 At the same water O–CO₂ C distance of `4.0 Å`, end-on was `+2.952` and T-shaped was `−5.501 kJ/mol`. In the T-shaped arrangement, the water O faces CO₂ C; end-on puts the nearer CO₂ O toward water O. This is **qualitatively consistent** with the orientation dependence in [water–CO₂ dimer research](https://www.nist.gov/system/files/documents/mml/acmd/fluids_modeling/Wheatley-Harvey-905716.pdf). That paper's roughly `−11.8 kJ/mol` comes from other geometries and methods and is not an exact answer line for our calculation.
 
-## 5. What the approach animation shows
+## 5. Static approach animation
 
 [Open MP4 video](results/approach_static_scan.mp4) · [Animation source](animate_approach.py)
 
@@ -115,7 +114,7 @@ The apparent motion of CO₂ toward water **plays the sampled geometries in sequ
 
 Each frame follows the same recipe: **fix the water coordinates → translate all of CO₂ to distance `R` → calculate the complex, water with ghost CO₂, and CO₂ with ghost water → plot the CP energy**. We repeat this for several distances and play those geometries in order. No atoms are launched and no post-collision trajectory is predicted. [Time integration in actual MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html) is a separate calculation.
 
-## 6. Actual molecular dynamics: what happens after impact?
+## 6. DFT-MD collision trajectory
 
 ![Water–CO₂ trajectory propagated with ORCA DFT forces](results/aimd_collision.gif)
 
@@ -127,7 +126,7 @@ Unlike the static distance scan above, this video shows **atomic positions obtai
 
 MD potential energy is the **uncorrected DFT energy at moving atomic coordinates**. Do not directly overlay its numerical values with the fixed-geometry, `def2-TZVPD`, CP-corrected curve above. This short trajectory with one initial orientation and velocity is not a collision probability or an equilibrium adsorption calculation.
 
-### Can the electron density be viewed as a movie?
+### Time-resolved electron density
 
 [Electron-density MP4](results/aimd_electron_density_slice.mp4) · [Rendering source](animate_aimd_density.py) · [Atomic-trajectory MP4](results/aimd_collision.mp4)
 
@@ -142,13 +141,13 @@ Yes. We selected **14 snapshots** from `0–60 fs` and recalculated the `B3LYP-D
 
 There is no bond line between water and CO₂ in this rendering. Avogadro may generate one automatically from nearby atomic coordinates in a CUBE file; that line is not an ORCA bond assignment. At `43 fs`, the water O–CO₂ C separation is `1.749 Å`, the potential energy is `98.460 kJ/mol` above the starting value, and the molecules subsequently separate. **A connected-looking bright density region alone does not establish a new chemical bond.**
 
-## 7. Conclusion and open questions
+## 7. Conclusions and limitations
 
 **Conclusion** · Short-range repulsion and an intermediate-distance energy well remain after CP correction for this fixed T-shaped arrangement. The lowest `def2-TZVPD` sampled point is `R = 2.8 Å`, `−10.886 kJ/mol`; CP makes binding `0.216 kJ/mol` less favorable there. In actual DFT-MD, two molecules approaching quickly reached `1.749 Å` and then repelled. The **well bottom** is the lowest energy along a fixed-geometry coordinate; the **collision turning point** depends on initial kinetic energy and time-dependent forces. They need not coincide. Neither result predicts Cu-BTC uptake.
 
 **Limitations** · The static scans fix monomer geometries and the T-shaped orientation. The three-basis comparison was done at one `R = 2.70 Å` point; the CP curve uses only `def2-TZVPD`. MD allows all atoms to move, but represents one fast initial collision at `def2-SVP` without CP correction. We did not scan all angles, calculate equilibrium vibrations or zero-point energy, include temperature and entropy or solvent, test other functionals, or statistically sample many collisions. These numbers are neither experimental adsorption heats nor Cu-BTC CO₂ uptake predictions.
 
-**Next steps** · Optimize the T-shaped region and calculate frequencies to confirm a local minimum, then apply CP to other CO₂ angles to expand the energy surface. Density-difference and electrostatic-potential calculations could probe electronic contributions, but the current density movie alone cannot establish charge transfer or a new bond. Modeling Cu-BTC needs a separate crystal model including copper binding sites. A possible connection to toxicity prediction and its validation design appears in the [theory guide's future-work note](theory/README.en.md#connecting-to-cheminformatics-and-toxicity-prediction).
+**Next steps** · Optimize the T-shaped region and calculate frequencies to confirm a local minimum, then apply CP to other CO₂ angles to expand the energy surface. Density-difference and electrostatic-potential calculations could probe electronic contributions, but the current density movie alone cannot establish charge transfer or a new bond. Modeling Cu-BTC needs a separate crystal model including copper binding sites. A possible connection to toxicity prediction and its validation design appears in the [theory guide's future-work note](theory/README.en.md#cheminformatics-and-toxicity-prediction).
 
 ## 8. Reproduction and sources
 

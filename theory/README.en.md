@@ -2,15 +2,19 @@
 
 # Foundations of molecular dynamics and electronic structure
 
-Learn the **energy, electron-density, DFT, BSSE and MD** concepts needed to interpret the H₂O···CO₂ results. This guide also sets out the choices in a general MD experiment and the scope of the present calculations.
+**Document aim:** Explain the electronic-structure, interaction-energy and molecular-dynamics concepts needed to interpret the H₂O···CO₂ calculations.
 
-[Calculation results](../README.en.md) · [한국어](README.md) · [Collision video](../results/aimd_collision.mp4)
+<details>
+<summary>Contents and resources</summary>
 
-![DFT](https://img.shields.io/badge/Electronic%20structure-DFT-4B67A1) ![BSSE](https://img.shields.io/badge/Interactions-BSSE%20%26%20CP-7A5C9E) ![MD](https://img.shields.io/badge/Motion%20over%20time-MD-3C8D7B)
+- [Basic terms](#0-basic-terms) · [Interaction energy](#1-interaction-energy) · [Energy well](#2-energy-wells-and-stable-distance) · [DFT and D4](#3-dft-and-d4)
+- [Basis sets](#4-basis-sets) · [BSSE](#5-basis-set-superposition-error-bsse) · [CP correction](#6-counterpoise-correction-and-ghost-atoms) · [Result interpretation](#7-result-interpretation)
+- [MD design](#8-md-experiment-design-and-validation) · [Reaction paths](#9-reaction-paths-and-collision-dynamics) · [MLIPs](#10-ml-potentials-and-active-learning) · [Video interpretation](#11-video-interpretation)
+- [Calculation results](../README.en.md) · [Collision MP4](../results/aimd_collision.mp4) · [한국어](README.md)
 
-[Basic terms](#0-a-short-glossary) · [Energy well](#2-an-energy-well-and-a-stable-distance) · [DFT](#3-what-are-dft-and-d4) · [BSSE and CP](#5-bsse-why-can-a-small-basis-exaggerate-binding) · [Our results](#7-read-this-projects-result) · [MD design](#8-designing-and-validating-an-md-experiment) · [Reaction paths](#9-reaction-paths-and-collision-dynamics) · [Sources](#sources)
+</details>
 
-## 0. A short glossary
+## 0. Basic terms
 
 | Term | Meaning here |
 | --- | --- |
@@ -45,7 +49,7 @@ flowchart LR
 
 Other software in this landscape includes [Gaussian](https://gaussian.com/) and [Psi4](https://psicode.org/) for molecular quantum chemistry, [Quantum ESPRESSO](https://www.quantum-espresso.org/manifesto/) for periodic-material electronic structure, and [GROMACS](https://www.gromacs.org/about.html), [AMBER](https://ambermd.org/), and [OpenMM](https://openmm.org/) for MD. **This repository actually ran ORCA and Python**; the other names are orientation points, not additional calculations. No one package is synonymous with all of DFT or MD.
 
-## 1. Why calculate an intermolecular energy?
+## 1. Interaction energy
 
 We ask whether one water and one CO₂ molecule have lower energy when placed together than when far apart. Electron and nuclear arrangements determine energy. Given atom types and 3D coordinates, ORCA approximates the electronic state and energy. Python only launches the ORCA jobs and organizes the numbers.
 
@@ -57,21 +61,21 @@ Interaction energy = E(water + CO₂) − E(water) − E(CO₂)
 
 A negative value means the combined arrangement has lower calculated energy **for the chosen geometry and method**. It does not tell us the abundance of the complex in a real solution or its temperature dependence.
 
-## 2. An energy well and a “stable distance”
+## 2. Energy wells and stable distance
 
 At great separation, the interaction approaches zero. On approach, electrostatics, dispersion, and polarization can lower the energy. At very short range, electron-cloud overlap and nuclear repulsion raise it sharply. The low region of the curve is an **energy well**.
 
 If `V(R)` is energy versus distance, the radial force is `F_R = −dV/dR`. At the well bottom, force along **that constrained direction** balances. Rotating the molecules or changing their internal structure may yield another, lower arrangement. The curves in this project are **cuts through a potential-energy surface** with fixed internal structures and orientations. Their shape resembles a familiar Lennard–Jones curve, but no Lennard–Jones formula was fitted.
 
-**Why inspect a T-shaped approach?** Linear symmetry makes CO₂'s overall permanent dipole zero, but its electrostatic environment is not uniform. We used an arrangement in which water O faces the relatively electron-poor region near the CO₂ C as a **testable hypothesis**. Electrostatics, polarization, dispersion, and exchange repulsion can all contribute to the total energy. We did not decompose their magnitudes or prove charge transfer from the present energy curves. T-shaped means a **prescribed approach direction** here; the whole dimer was not optimized over every orientation and declared its unique global minimum. [OpenStax on intermolecular forces](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
+**T-shaped approach hypothesis** · Linear symmetry makes CO₂'s overall permanent dipole zero, but its electrostatic environment is not uniform. We used an arrangement in which water O faces the relatively electron-poor region near the CO₂ C as a **testable hypothesis**. Electrostatics, polarization, dispersion, and exchange repulsion can all contribute to the total energy. We did not decompose their magnitudes or prove charge transfer from the present energy curves. T-shaped means a **prescribed approach direction** here; the whole dimer was not optimized over every orientation and declared its unique global minimum. [OpenStax on intermolecular forces](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules)
 
-## 3. What are DFT and D4?
+## 3. DFT and D4
 
 With nuclear positions fixed, we need an electronic energy, but the exact quantum solution is hard to obtain. **Density functional theory (DFT)** approximates energy using the electron density. This project uses the `B3LYP` functional; ORCA performs the calculation.
 
 **Dispersion** is attraction associated with instantaneous fluctuations in electron density. `D4` adds a correction for this effect. According to the [ORCA manual](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html), D4 is **already included** in `FINAL SINGLE POINT ENERGY`. Adding it to the result again would double-count it. Total interaction energy is not dispersion energy alone.
 
-### Reading electron density and an ORCA input
+### Electron density and ORCA input
 
 Electron density `ρ(r)` describes how much electron population occupies the neighborhood of a spatial point `r`. In a closed-shell Kohn–Sham representation, occupied orbitals `ψᵢ` give `ρ(r) = 2 Σoccupied |ψᵢ(r)|²`. The `2` assumes two electrons of opposite spin in each occupied spatial orbital. ORCA iterates a self-consistent-field (SCF) calculation to approximate the electronic state with the selected functional and basis. The **functional** approximates exchange and correlation; the **basis set** represents orbitals with a finite collection of functions. [ORCA DFT and SCF settings](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/basics.html)
 
@@ -97,7 +101,7 @@ O  0.000  0.000 -1.160
 
 This project's distance scans used **`SP` at fixed coordinates**. Its MD used **`EnGrad` to obtain energy and forces at each geometry**. The example does not mean we ran `Opt Freq` on the T-shaped dimer or verified a local minimum. ORCA performs the numerics, while the scientist must choose the structure, functional, basis, and environment and inspect convergence and relevance to the research question.
 
-### What can an electron-cloud picture show?
+### Electron-cloud visualization
 
 | Picture | Meaning | Status in this repository |
 | --- | --- | --- |
@@ -109,7 +113,7 @@ This project's distance scans used **`SP` at fixed coordinates**. Its MD used **
 
 The density movie joins **ground-state densities recalculated at successive nuclear geometries**. It is not real-time electronic dynamics. Avogadro may infer a water O–CO₂ C stick from close atomic coordinates in a CUBE file; that stick is not evidence of a bond assigned by ORCA. A continuous-looking density surface alone does not establish charge transfer or a covalent bond. [ORCA orbital/density CUBE output](https://www.faccts.de/docs/orca/7.0/manual/contents/utilitiesvisualization/plots.html) · [Avogadro surface menu](https://avogadro.cc/docs/menus/analyze-menu.html)
 
-## 4. Why use a basis set?
+## 4. Basis sets
 
 A computer represents the continuous electron distribution using a finite set of mathematical functions: a **basis set**. Roughly, more suitable functions offer more flexibility to describe the distribution, like using more shapes to draw a complicated picture. This analogy has a limit: even if total energies improve, their **difference** does not have to change monotonically.
 
@@ -121,7 +125,7 @@ A computer represents the continuous electron distribution using a finite set of
 
 All three calculations use the **same T-shaped coordinates** and `B3LYP D4 TightSCF SP`; only the basis set changes. This isolates the basis-set effect on **single-point energy**. The coordinates came from monomers optimized with `def2-SVP`; we did not reoptimize the structure separately for each new basis. [ORCA basis-set guide](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/basisset.html)
 
-## 5. BSSE: why can a small basis exaggerate binding?
+## 5. Basis-set superposition error (BSSE)
 
 When water A is calculated **alone**, its electrons use only basis functions on water. CO₂ B uses only its own functions. In the **complex**, electrons on A can also use functions centered on B, partly compensating for a basis that is too small. The complex gets an unfair numerical advantage and binding may appear **too negative**. This is **basis-set superposition error (BSSE)**. [ORCA counterpoise documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/essentials/counterpoise.html)
 
@@ -150,7 +154,7 @@ BSSE shift = ΔE_CP − ΔE
 
 A positive shift means the uncorrected calculation made binding appear stronger by that amount. Here the **nuclear coordinates stay identical** in the complex and every monomer calculation. CP addresses one finite-basis error; it does not fix the DFT functional itself, temperature, entropy, or vibrational energy.
 
-## 7. Read this project's result
+## 7. Result interpretation
 
 | Basis set | Before CP | After CP | BSSE shift |
 | --- | ---: | ---: | ---: |
@@ -168,7 +172,7 @@ The five underlying energies per basis set are in the [CSV](../results/bsse_basi
 
 All numbers refer to a **fixed T-shaped geometry with water O–CO₂ C distance 2.70 Å**. They are neither separately optimized geometries for each basis nor experimental binding enthalpies. See the [calculation results and plots](../README.en.md).
 
-## 8. Designing and validating an MD experiment
+## 8. MD experiment design and validation
 
 Molecular dynamics starts from atomic positions `Rᵢ` and velocities `vᵢ`, obtains forces `Fᵢ = −∇ᵢU(R)`, and integrates `mᵢ d²Rᵢ/dt² = Fᵢ` in short time steps. The source of the force distinguishes classical MD from *ab initio* MD: a chosen force field in the first case, an electronic-structure calculation at every step in this repository. Both integrate nuclear motion classically. See the [ORCA AIMD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html).
 
@@ -199,7 +203,7 @@ A machine-learning interatomic potential (MLIP) can predict energy `Eθ(R,Z)` fr
 
 Joint energy-and-force training can use a loss such as `L = λE L_E + λF L_F`. Randomly splitting adjacent MD frames leaks near-identical structures into training and test sets. Hold out independent trajectories, orientations or distance ranges instead. Evaluate forces and energies on unseen structures, long-run stability, energy conservation and plausible molecular geometries. Active learning can select uncertain structures for additional DFT calculations. **No MLIP was trained or validated in this repository.**
 
-## 11. What do the videos show?
+## 11. Video interpretation
 
 The [static-approach GIF](../results/approach_static_scan.gif) plays the sampled coordinates **in order from far to near**. Each frame is an independent `SP` calculation. A real collision calculation needs initial **velocities and time steps**, then propagates atomic positions through **molecular dynamics (MD)**. See the [ORCA MD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html). The video's playback speed is not a physical molecular speed or elapsed time.
 
@@ -207,7 +211,7 @@ The [actual DFT-MD video in this repository](../results/aimd_collision.mp4) take
 
 Classical MD usually obtains forces from a predefined potential or force field `U(r)`. This project instead calculates a fresh **ORCA DFT energy gradient** at each step, so it combines DFT and MD in a *Born–Oppenheimer-type DFT-MD* calculation. Nuclei move classically and electrons are approximated in the ground state for each nuclear arrangement. That also makes the [electron-density slice movie](../results/aimd_electron_density_slice.mp4) possible, but it does not simulate the electrons' real-time motion. [ORCA ab initio MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
 
-## Connecting to cheminformatics and toxicity prediction
+## Cheminformatics and toxicity prediction
 
 This is a **future research proposal**, not a toxicity-model result from the water–CO₂ calculation. Cheminformatics efficiently represents and searches many molecules; DFT provides more costly electronic-structure information for selected ones. A testable question is whether electronic descriptors improve toxicity or degradation prediction **beyond structural information**.
 

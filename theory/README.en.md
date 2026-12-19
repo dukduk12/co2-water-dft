@@ -1,10 +1,14 @@
+<a id="top"></a>
+
 # Foundations of molecular dynamics and electronic structure
 
-[Back to calculation results](../README.en.md) · [한국어](README.md)
+Learn the **energy, electron-density, DFT, BSSE and MD** concepts needed to interpret the H₂O···CO₂ results. This guide also sets out the choices in a general MD experiment and the scope of the present calculations.
 
-This guide introduces the ideas needed to read the H₂O···CO₂ results **one step at a time**. Follow what is held constant and what is compared before worrying about equations.
+[Calculation results](../README.en.md) · [한국어](README.md) · [Collision video](../results/aimd_collision.mp4)
 
-**Contents** · [Terms and tools](#0-a-short-glossary) · [Interaction energy](#1-why-calculate-an-intermolecular-energy) · [Energy wells](#2-an-energy-well-and-a-stable-distance) · [DFT and density](#3-what-are-dft-and-d4) · [Basis sets](#4-why-use-a-basis-set) · [BSSE and CP](#5-bsse-why-can-a-small-basis-exaggerate-binding) · [CP correction](#6-counterpoise-correction-and-ghost-atoms) · [Reading results](#7-read-this-projects-result) · [General MD design](#8-designing-and-validating-an-md-experiment) · [Reaction paths](#9-reaction-paths-and-collision-dynamics) · [MLIPs](#10-mlips-and-active-learning) · [Videos](#11-what-do-the-videos-show)
+![DFT](https://img.shields.io/badge/Electronic%20structure-DFT-4B67A1) ![BSSE](https://img.shields.io/badge/Interactions-BSSE%20%26%20CP-7A5C9E) ![MD](https://img.shields.io/badge/Motion%20over%20time-MD-3C8D7B)
+
+[Basic terms](#0-a-short-glossary) · [Energy well](#2-an-energy-well-and-a-stable-distance) · [DFT](#3-what-are-dft-and-d4) · [BSSE and CP](#5-bsse-why-can-a-small-basis-exaggerate-binding) · [Our results](#7-read-this-projects-result) · [MD design](#8-designing-and-validating-an-md-experiment) · [Reaction paths](#9-reaction-paths-and-collision-dynamics) · [Sources](#sources)
 
 ## 0. A short glossary
 
@@ -17,6 +21,17 @@ This guide introduces the ideas needed to read the H₂O···CO₂ results **on
 | `SP` and `Opt` | `SP` calculates energy **at the supplied coordinates**. `Opt` moves coordinates to find a lower-energy structure. The present BSSE comparison uses `SP` throughout. |
 
 This project contains two kinds of calculation. The distance, orientation, and BSSE curves are **static** calculations at specified coordinates. The collision is **DFT-based MD**, updating coordinates and velocities in time.
+
+```mermaid
+flowchart LR
+  A["H₂O·CO₂ atomic coordinates"] --> B{"What is the question?"}
+  B -->|Energy by distance or angle| C["Set coordinates → ORCA single point"]
+  C --> D["Interaction-energy curve"]
+  B -->|Motion over time| E["Set initial velocity → ORCA forces"]
+  E --> F["Python time integration → next coordinates"]
+  F --> E
+  F --> G["Collision trajectory and energy change"]
+```
 
 ### Three views of the same molecules
 
@@ -222,4 +237,6 @@ Prevent the same molecule from appearing in both training and evaluation, and as
 
 ---
 
-[Back to calculation results](../README.en.md) · [한국어](README.md)
+**Foundations of molecular dynamics and electronic structure**
+
+[Back to top](#top) · [Calculation results](../README.en.md) · [한국어](README.md)

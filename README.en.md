@@ -1,16 +1,18 @@
 <a id="top"></a>
 
-# H₂O···CO₂ | Interactions across distance, orientation, and collision
+# H₂O···CO₂ interaction calculations
 
-> **Research question** · Where is the water–CO₂ energy well along an approach, and how do orientation, basis set, and BSSE correction change that conclusion?
+This project calculates how the energy of one water molecule and one CO₂ molecule changes with **distance and orientation**, then compares that static picture with a **DFT molecular-dynamics collision**. ORCA provides electronic energies and forces; Python runs the scans, integration, and visualizations.
 
-`ORCA 7.0.0` · `B3LYP-D4` · `def2-SVP / TZVP / TZVPD` · `Boys–Bernardi CP` · `Python` · `Matplotlib`
+[한국어](README.md) · [Foundations](theory/README.en.md) · [Collision video](results/aimd_collision.mp4) · [Calculation data](results/)
 
-**Contents** · [Question](#1-what-we-tested) · [Settings](#2-calculation-settings-and-rationale) · [Workflow](#3-cumulative-calculation-record) · [Results](#4-observations) · [Static video](#5-what-the-approach-animation-shows) · [Collision MD](#6-actual-molecular-dynamics-what-happens-after-impact) · [Interpretation](#7-conclusion-and-open-questions) · [Reproduce](#8-reproduction-and-sources) · [General MD theory](theory/README.en.md)
+![ORCA](https://img.shields.io/badge/ORCA-7.0.0-34495E) ![DFT](https://img.shields.io/badge/DFT-B3LYP--D4-4B67A1) ![Python](https://img.shields.io/badge/Python-analysis%20%26%20MD-3776AB?logo=python&logoColor=white) ![BSSE](https://img.shields.io/badge/BSSE-Counterpoise-7A5C9E)
 
-**Current conclusion** · For the fixed T-shaped geometry with `def2-TZVPD`, the lowest sampled CP-corrected point is `R = 2.8 Å`, `−10.886 kJ/mol`. In a separate actual DFT-MD collision, the molecules reached a closest distance of `1.749 Å` at `43 fs` and moved apart. These answer different questions.
+**Lowest sampled fixed T-shaped point `2.8 Å · −10.886 kJ/mol` · Closest collision point `43 fs · 1.749 Å`**
 
-[Theory and tools from the beginning](theory/README.en.md) · [한국어](README.md) · [Corrected curve CSV](results/cp_curve.csv) · [Approach video MP4](results/approach_static_scan.mp4) · [Calculation code](scan_cp_curve.py)
+[Question](#1-what-we-tested) · [Actual settings](#2-calculation-settings-and-rationale) · [Workflow](#3-cumulative-calculation-record) · [Results](#4-observations) · [Videos](#5-what-the-approach-animation-shows) · [Conclusions](#7-conclusion-and-open-questions) · [Reproduce](#8-reproduction-and-sources)
+
+> **How to read these numbers** · `−10.886 kJ/mol` is a CP-corrected fixed-geometry energy; `1.749 Å` is the turning point of a separate trajectory with initial velocity. They describe different measurements.
 
 ![T-shaped water–CO₂ energy versus distance before and after BSSE correction](results/cp_curve.png)
 
@@ -29,17 +31,25 @@ All experiments contain **one molecule of each kind**, in vacuum, neutral and si
 
 These are the **actual settings** in the [inputs](inputs/) and [MD source](run_aimd_collision.py). The [separate theory guide](theory/README.en.md) explains general MD concepts such as force fields, ensembles, boundary conditions, and integration.
 
-| Item | Setting used here | Why it was chosen and what it limits |
+**Common system** · One H₂O and one CO₂, six atoms, vacuum, total charge `0`, spin multiplicity `1`. Solvent and many-molecule averages are outside this model.
+
+### Fixed-geometry energy calculations
+
+| Condition | Setting used | What it tests |
 | --- | --- | --- |
-| System | One H₂O and one CO₂, six atoms, vacuum, charge `0`, multiplicity `1` | Small interaction model; no solvent or many-molecule average |
-| Monomer geometries | Water and CO₂ optimized with `B3LYP D4 def2-SVP Opt TightSCF` | Starting coordinates for fixed-geometry scans; the dimer was not reoptimized at every distance |
-| Initial distance and orientation | MD water O–CO₂ C `3.2 Å`, prescribed T-shaped approach | One approach direction, not a search over all orientations |
-| Initial velocity | Relative speed `0.04 Å/fs` = `4,000 m/s`, zero total linear momentum | Chosen collision condition, not a thermal velocity sample |
-| MD electronic structure | `B3LYP D4 def2-SVP TightSCF EnGrad` at every step | ORCA supplies energy and gradient; Python uses the negative gradient as force |
-| MD integration | Velocity-Verlet, `0.5 fs` per step, `120` steps = `60 fs` | A short trajectory; energy conservation checks numerical stability |
-| Motion conditions | Isolated finite system, no thermostat or barostat, NVE | No periodic cell, gas pressure, or equilibrium at an experimental temperature |
-| Fixed-geometry CP curve | T-shaped, rigid monomers, `def2-TZVPD`, nine water O–CO₂ C distances from `2.0–8.0 Å` | Compare complex and ghost-basis monomers at the same coordinates; do not equate with MD energy |
-| Basis comparison | Same T-shaped `R=2.70 Å` with `def2-SVP/TZVP/TZVPD` | Isolate basis and BSSE effects from geometry changes |
+| Starting geometry | Optimize water and CO₂ separately with `B3LYP D4 def2-SVP Opt TightSCF` | Prepare monomer coordinates; the complex is not reoptimized at each distance |
+| CP distance curve | Rigid monomers in T-shaped orientation, `def2-TZVPD`, nine water O–CO₂ C distances from `2.0–8.0 Å` | Change distance at fixed geometry and correct BSSE |
+| Basis comparison | Same T-shaped geometry at `R = 2.70 Å`, `def2-SVP/TZVP/TZVPD` | Isolate basis and BSSE effects from geometry differences |
+
+### DFT-MD collision
+
+| Condition | Setting used | What it tests |
+| --- | --- | --- |
+| Starting geometry | Water O–CO₂ C `3.2 Å`, prescribed T-shaped approach | Motion from one direction, not a search over orientations |
+| Initial velocity | Relative speed `0.04 Å/fs` = `4,000 m/s`, zero total linear momentum | One fast collision, not a thermal velocity sample |
+| Energy and force | `B3LYP D4 def2-SVP TightSCF EnGrad` at every step | Negate ORCA's energy gradient to obtain force |
+| Integration and length | Velocity-Verlet, `0.5 fs` per step, `120` steps = `60 fs` | Follow coordinates and velocities; check energy conservation |
+| Motion conditions | Isolated system, no thermostat or barostat, NVE | No periodic cell, pressure or equilibrium experimental temperature |
 
 The T-shaped scan and MD use **water O–CO₂ C distance**. The earliest distance scan instead used water O–near CO₂ O, so read axis labels before comparing numbers. These settings support an exploratory comparison; sensitivity to the functional, basis, and initial speed has not yet been measured.
 
@@ -47,14 +57,12 @@ The static curve uses `ΔE = E(water+CO₂) − E(water) − E(CO₂)`; the CP c
 
 ## 3. Cumulative calculation record
 
-| Record | Controlled change | Saved result |
-| --- | --- | --- |
-| Geometry optimization | Optimize water, CO₂, and one complex separately | [`energies.csv`](results/energies.csv), [complex XYZ](results/water_co2.xyz) |
-| One-orientation distance scan | 12 water O–near CO₂ O distances, with water H atoms toward CO₂ | [Curve](results/distance_scan.png), [CSV](results/distance_scan.csv) |
-| Orientation comparison | Hold water H away; rotate CO₂ between end-on and T-shaped. Both curves use **water O–CO₂ C** distance | [Two curves](results/orientation_scan.png), [CSV](results/orientation_scan.csv) |
-| Basis and BSSE | At one T-shaped geometry, `R = 2.70 Å`, compare `def2-SVP`, `def2-TZVP`, and `def2-TZVPD` before and after CP | [Comparison figure](results/bsse_basis.png), [CSV](results/bsse_basis.csv) |
-| **T-shaped CP curve** | Apply `def2-TZVPD` and CP across several distances in that orientation | [Curve above](results/cp_curve.png), [CSV](results/cp_curve.csv), [approach video](results/approach_static_scan.mp4) |
-| **Actual DFT molecular dynamics** | Set an initial separation and approach velocity; propagate all atoms in time using ORCA forces | [MD video](results/aimd_collision.mp4), [XYZ trajectory](results/aimd_collision.xyz), [time-series CSV](results/aimd_collision.csv) |
+1. **Geometry optimization** · Optimize water, CO₂, and one complex separately. [Energy CSV](results/energies.csv) · [Complex XYZ](results/water_co2.xyz)
+2. **First distance scan** · Calculate 12 water O–near CO₂ O distances with water H atoms toward CO₂. [Curve](results/distance_scan.png) · [CSV](results/distance_scan.csv)
+3. **Orientation comparison** · Hold water H away and compare end-on and T-shaped CO₂. Both curves use **water O–CO₂ C** distance. [Curves](results/orientation_scan.png) · [CSV](results/orientation_scan.csv)
+4. **Basis and BSSE** · Compare three basis sets before and after CP at the same T-shaped `R = 2.70 Å` geometry. [Figure](results/bsse_basis.png) · [CSV](results/bsse_basis.csv)
+5. **Distance-dependent CP** · Apply `def2-TZVPD` and CP to the fixed T-shaped orientation. [Curve](results/cp_curve.png) · [CSV](results/cp_curve.csv) · [Approach video](results/approach_static_scan.mp4)
+6. **DFT-MD collision** · Give the molecules an initial speed and propagate every atom with ORCA forces. [Video](results/aimd_collision.mp4) · [XYZ trajectory](results/aimd_collision.xyz) · [Time-series CSV](results/aimd_collision.csv)
 
 Before comparing numbers across rows, check whether the **distance definition, water orientation, basis set, and static-versus-MD calculation** are the same. Compare the basis and CP effects at **identical fixed T-shaped coordinates**; read MD as a separate time-dependent motion.
 
@@ -94,9 +102,14 @@ At the same water O–CO₂ C distance of `4.0 Å`, end-on was `+2.952` and T-sh
 
 ## 5. What the approach animation shows
 
+[Open MP4 video](results/approach_static_scan.mp4) · [Animation source](animate_approach.py)
+
+<details>
+<summary>Preview the static-approach GIF</summary>
+
 ![Water–CO₂ approach through independent distance calculations](results/approach_static_scan.gif)
 
-[Open MP4 video](results/approach_static_scan.mp4) · [Animation source](animate_approach.py)
+</details>
 
 The apparent motion of CO₂ toward water **plays the sampled geometries in sequence** as an explanation. It is **not** a real-time collision or a molecular-dynamics (MD) trajectory with velocities. Each frame corresponds to an independent ORCA single-point calculation; the dot below shows that frame's CP-corrected energy. The animation connects the picture of approaching molecules with attraction and short-range repulsion on the graph.
 
@@ -116,9 +129,14 @@ MD potential energy is the **uncorrected DFT energy at moving atomic coordinates
 
 ### Can the electron density be viewed as a movie?
 
+[Electron-density MP4](results/aimd_electron_density_slice.mp4) · [Rendering source](animate_aimd_density.py) · [Atomic-trajectory MP4](results/aimd_collision.mp4)
+
+<details>
+<summary>Preview the electron-density slice GIF</summary>
+
 ![ORCA DFT electron-density x–z slice in MD time order](results/aimd_electron_density_slice.gif)
 
-[Electron-density MP4](results/aimd_electron_density_slice.mp4) · [Rendering source](animate_aimd_density.py) · [Atomic-trajectory MP4](results/aimd_collision.mp4)
+</details>
 
 Yes. We selected **14 snapshots** from `0–60 fs` and recalculated the `B3LYP-D4/def2-SVP` electron density with ORCA at each MD geometry. The movie displays an **x–z plane slice** of that density in time order; brighter colors indicate higher density. No frames are interpolated. Frame labels give physical MD time, while playback speed is for viewing. This is neither a movie of classical electron particles nor a real-time electron-dynamics calculation.
 
@@ -154,4 +172,6 @@ py -3 animate_aimd_density.py
 
 ---
 
-**H₂O···CO₂ calculation record** · Inputs, results, and interpretation in one document · [한국어](README.md) · [Back to top](#top)
+**H₂O···CO₂ interaction calculations**
+
+[Back to top](#top) · [Foundations](theory/README.en.md) · [Result data](results/) · [한국어](README.md)

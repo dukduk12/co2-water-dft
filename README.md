@@ -1,16 +1,18 @@
 <a id="top"></a>
 
-# H₂O···CO₂ | 거리·배향·충돌에 따른 상호작용
+# H₂O···CO₂ 상호작용 계산
 
-> **연구 질문** · 물과 CO₂가 가까워질 때 에너지 우물은 어디에 생기며, 분자의 방향·기저 집합·BSSE 보정에 따라 그 결론은 어떻게 달라지는가?
+물과 CO₂ 한 분자의 **거리·방향에 따른 에너지**를 계산하고, 초기 속도를 준 **DFT 분자 동역학 충돌**과 비교합니다. ORCA가 전자구조와 힘을 계산하고 Python이 스캔·시간 적분·시각화를 맡습니다.
 
-`ORCA 7.0.0` · `B3LYP-D4` · `def2-SVP / TZVP / TZVPD` · `Boys–Bernardi CP` · `Python` · `Matplotlib`
+[English](README.en.md) · [기초 이론](theory/README.md) · [충돌 영상](results/aimd_collision.mp4) · [계산 데이터](results/)
 
-**목차** · [질문](#1-무엇을-검증하려-했나) · [계산 설정](#2-계산-설정과-선택-이유) · [수행 순서](#3-누적-계산-기록) · [결과](#4-관찰한-결과) · [정적 영상](#5-접근-영상은-무엇을-보여-주나) · [충돌 MD](#6-실제-분자-동역학-충돌-후에는-어떻게-움직이나) · [해석과 한계](#7-결론과-남은-질문) · [재현](#8-재현과-출처) · [일반 MD 이론](theory/README.md)
+![ORCA](https://img.shields.io/badge/ORCA-7.0.0-34495E) ![DFT](https://img.shields.io/badge/DFT-B3LYP--D4-4B67A1) ![Python](https://img.shields.io/badge/Python-분석%20%26%20MD-3776AB?logo=python&logoColor=white) ![BSSE](https://img.shields.io/badge/BSSE-Counterpoise-7A5C9E)
 
-**현재 결론** · 고정 T자형·`def2-TZVPD`에서 CP 보정 후 계산한 거리 점 중 최저값은 `R = 2.8 Å`, `−10.886 kJ/mol`입니다. 별도의 실제 DFT-MD 충돌에서는 `43 fs`에 최소 거리 `1.749 Å`를 지나 다시 멀어졌습니다. 두 값은 서로 다른 질문의 결과입니다.
+**고정 T자형의 최저 계산점 `2.8 Å · −10.886 kJ/mol` · 충돌의 최근접점 `43 fs · 1.749 Å`**
 
-[처음부터 배우는 이론·도구 안내](theory/README.md) · [English](README.en.md) · [보정 곡선 CSV](results/cp_curve.csv) · [접근 영상 MP4](results/approach_static_scan.mp4) · [계산 코드](scan_cp_curve.py)
+[연구 질문](#1-무엇을-검증하려-했나) · [실제 설정](#2-계산-설정과-선택-이유) · [계산 순서](#3-누적-계산-기록) · [결과](#4-관찰한-결과) · [영상](#5-접근-영상은-무엇을-보여-주나) · [결론](#7-결론과-남은-질문) · [재현](#8-재현과-출처)
+
+> **읽기 기준** · `−10.886 kJ/mol`은 고정 구조의 CP 보정 에너지이고, `1.749 Å`은 속도를 준 별도 궤적의 되돌림점입니다. 같은 종류의 측정값이 아닙니다.
 
 ![T자형 H₂O–CO₂의 BSSE 보정 전후 거리별 에너지 곡선](results/cp_curve.png)
 
@@ -29,17 +31,25 @@ H₂O 한 분자와 CO₂ 한 분자의 **비공유 상호작용**을 가장 작
 
 이 절의 값은 [입력 파일](inputs/)과 [실행 코드](run_aimd_collision.py)에 기록된 **실제 사용 조건**입니다. 단위와 거리 정의가 다른 계산을 하나의 곡선처럼 섞지 않습니다. 일반적인 MD의 힘장·앙상블·경계조건·적분 원리는 [별도 이론 문서](theory/README.md)에 설명합니다.
 
-| 항목 | 이번 설정 | 선택 이유와 해석 범위 |
+**공통 계** · H₂O 1개 + CO₂ 1개, 총 6원자, 진공, 총전하 `0`, 스핀 다중도 `1`. 용매와 다수 분자의 평균은 포함하지 않습니다.
+
+### 고정 구조 에너지 계산
+
+| 조건 | 실제 설정 | 이 설정으로 확인하는 것 |
 | --- | --- | --- |
-| 계 | H₂O 1개 + CO₂ 1개, 원자 6개, 진공, 총전하 `0`, 다중도 `1` | 가장 작은 분자 간 상호작용 모델. 용매·다수 분자의 평균은 없음 |
-| 단독 분자 구조 | `B3LYP D4 def2-SVP Opt TightSCF`로 물과 CO₂ 최적화 | 뒤의 고정 구조 스캔의 출발 좌표. 모든 복합체가 각 거리에서 재최적화된 것은 아님 |
-| 초기 거리·방향 | MD에서 물 O–CO₂ C `3.2 Å`, 정해 둔 T자형 접근 배치 | 접근 방향 한 가지를 검사. 전 방향에서의 최적 배치는 아님 |
-| 초기 속도 | 상대 접근 속도 `0.04 Å/fs` = `4,000 m/s`, 총 선운동량 `0` | 충돌과 되돌림을 보기 위한 지정값. 열평형 속도 분포의 표본은 아님 |
-| MD 전자구조 | 매 단계 `B3LYP D4 def2-SVP TightSCF EnGrad` | ORCA가 그 순간의 에너지와 기울기를 계산; Python이 음의 기울기를 힘으로 사용 |
-| MD 적분 | velocity-Verlet, `0.5 fs`/단계, `120`단계 = `60 fs` | 짧은 충돌 궤적을 얻음. 에너지 보존으로 시간 간격의 수치적 안정성을 점검 |
-| 운동 조건 | 고립된 유한 계, 온도·압력 조절기 없음, NVE | 주기적 셀·기체 압력·실험 온도에서의 평형 동역학이 아님 |
-| 고정 구조 CP 곡선 | T자형, 내부 구조 고정, `def2-TZVPD`, 물 O–CO₂ C `2.0–8.0 Å`의 9점 | 같은 좌표의 복합체와 유령 원자 단독 계산을 비교. MD 에너지와 직접 동일시하지 않음 |
-| 기저 집합 비교 | 같은 T자형 `R=2.70 Å`에서 `def2-SVP/TZVP/TZVPD` | 구조 차이를 배제하고 기저 집합·BSSE 효과를 비교 |
+| 출발 구조 | 물과 CO₂를 각각 `B3LYP D4 def2-SVP Opt TightSCF`로 최적화 | 단독 분자 좌표를 준비. 거리마다 복합체를 다시 최적화하지 않음 |
+| CP 거리 곡선 | 내부 구조와 T자형 배향 고정, `def2-TZVPD`, 물 O–CO₂ C `2.0–8.0 Å`의 9점 | 같은 좌표에서 거리만 바꾸고 BSSE를 보정 |
+| 기저 집합 비교 | 같은 T자형 `R = 2.70 Å`, `def2-SVP/TZVP/TZVPD` | 좌표 차이 없이 기저 집합과 BSSE의 영향 비교 |
+
+### DFT-MD 충돌
+
+| 조건 | 실제 설정 | 이 설정으로 확인하는 것 |
+| --- | --- | --- |
+| 시작 배치 | 물 O–CO₂ C `3.2 Å`, 정해 둔 T자형 접근 방향 | 한 초기 방향에서의 운동. 최적 배향 탐색은 아님 |
+| 시작 속도 | 상대 접근 속도 `0.04 Å/fs` = `4,000 m/s`, 총 선운동량 `0` | 한 번의 빠른 충돌. 열평형 속도 표본은 아님 |
+| 에너지·힘 | 매 단계 `B3LYP D4 def2-SVP TightSCF EnGrad` | ORCA의 기울기를 음수로 바꿔 힘을 얻음 |
+| 적분·길이 | velocity-Verlet, `0.5 fs`/단계, `120`단계 = `60 fs` | 시간에 따른 좌표·속도와 에너지 보존을 점검 |
+| 운동 조건 | 고립 계, 온도·압력 조절기 없음, NVE | 주기적 셀·압력·실험 온도의 평형 계산은 아님 |
 
 거리 스캔의 `R`과 MD의 거리 지표는 **물 O–CO₂ C 원자 간 거리**입니다. 첫 거리 스캔은 별도로 물 O–가까운 CO₂ O 거리를 사용했으므로 표의 수치를 읽을 때 축 이름을 확인해야 합니다. 설정의 근거는 탐색적 비교를 위한 것이며, 함수형·기저 집합·초기 속도를 바꾼 민감도 검증은 아직 수행하지 않았습니다.
 
@@ -47,14 +57,12 @@ H₂O 한 분자와 CO₂ 한 분자의 **비공유 상호작용**을 가장 작
 
 ## 3. 누적 계산 기록
 
-| 기록 | 바꾼 조건 | 남긴 결과 |
-| --- | --- | --- |
-| 구조 최적화 | 물, CO₂, 한 복합체의 원자 좌표를 각각 최적화 | [`energies.csv`](results/energies.csv), [복합체 XYZ](results/water_co2.xyz) |
-| 한 방향 거리 스캔 | 물 O–가까운 CO₂ O 거리 12점, H는 CO₂ 쪽 | [곡선](results/distance_scan.png), [CSV](results/distance_scan.csv) |
-| 방향 비교 | 물 H를 반대쪽에 고정, CO₂ 축을 정면/T자형으로 전환. 두 곡선의 거리 축은 **물 O–CO₂ C** | [두 방향 곡선](results/orientation_scan.png), [CSV](results/orientation_scan.csv) |
-| 기저 집합·BSSE | T자형 `R = 2.70 Å` 좌표 하나에서 `def2-SVP`, `def2-TZVP`, `def2-TZVPD`와 CP 전후 비교 | [비교 그림](results/bsse_basis.png), [CSV](results/bsse_basis.csv) |
-| **T자형 CP 곡선** | 같은 T자형에서 `def2-TZVPD`와 CP를 거리별로 적용 | [위 곡선](results/cp_curve.png), [CSV](results/cp_curve.csv), [접근 영상](results/approach_static_scan.mp4) |
-| **실제 DFT 분자 동역학** | 시작 위치와 접근 속도를 주고, ORCA의 힘으로 모든 원자의 위치·속도를 시간에 따라 계산 | [MD 영상](results/aimd_collision.mp4), [궤적 XYZ](results/aimd_collision.xyz), [시간별 CSV](results/aimd_collision.csv) |
+1. **구조 최적화** · 물, CO₂, 한 복합체의 좌표를 각각 최적화했습니다. [에너지 CSV](results/energies.csv) · [복합체 XYZ](results/water_co2.xyz)
+2. **첫 거리 스캔** · 물 O–가까운 CO₂ O 거리 12점을 계산했습니다. 이 단계에서는 물의 H가 CO₂를 향합니다. [곡선](results/distance_scan.png) · [CSV](results/distance_scan.csv)
+3. **방향 비교** · 물 H를 반대쪽에 고정하고 CO₂의 정면/T자형 배치를 비교했습니다. 두 곡선의 거리 축은 **물 O–CO₂ C**입니다. [곡선](results/orientation_scan.png) · [CSV](results/orientation_scan.csv)
+4. **기저 집합·BSSE** · 같은 T자형 `R = 2.70 Å`에서 세 기저 집합의 CP 보정 전후를 비교했습니다. [그림](results/bsse_basis.png) · [CSV](results/bsse_basis.csv)
+5. **거리별 CP 보정** · 고정 T자형에 `def2-TZVPD`와 CP를 적용했습니다. [곡선](results/cp_curve.png) · [CSV](results/cp_curve.csv) · [접근 영상](results/approach_static_scan.mp4)
+6. **DFT-MD 충돌** · 시작 속도를 주고 ORCA의 힘으로 모든 원자의 위치·속도를 시간에 따라 계산했습니다. [영상](results/aimd_collision.mp4) · [궤적 XYZ](results/aimd_collision.xyz) · [시간별 CSV](results/aimd_collision.csv)
 
 표의 숫자를 가로로 섞어 비교할 때에는 **거리의 정의·물 방향·기저 집합·정적 계산인지 MD인지** 먼저 확인해야 합니다. 기저 집합·CP의 효과는 **같은 T자형 고정 좌표**끼리 비교하고, MD는 별도의 시간에 따른 운동으로 읽습니다.
 
@@ -94,9 +102,14 @@ T자형 `R = 2.70 Å`의 **완전히 같은 좌표**에서 다섯 가지 에너�
 
 ## 5. 접근 영상은 무엇을 보여 주나
 
+[MP4 영상 열기](results/approach_static_scan.mp4) · [영상 생성 코드](animate_approach.py)
+
+<details>
+<summary>정적 접근 GIF 미리보기</summary>
+
 ![거리별 독립 계산을 이어 놓은 물–CO₂ 접근 애니메이션](results/approach_static_scan.gif)
 
-[MP4 영상 열기](results/approach_static_scan.mp4) · [영상 생성 코드](animate_approach.py)
+</details>
 
 화면에서 CO₂가 물 쪽으로 움직이는 모습은 **계산한 거리별 원자 좌표를 차례로 보여 주는 설명용 애니메이션**입니다. 실제로 분자를 속도로 충돌시켜 시간에 따른 궤적을 푼 **분자 동역학(MD) 영상이 아닙니다**. 각 프레임은 따로 ORCA 단일점 계산을 했고, 아래의 점은 그 프레임의 CP 보정 에너지입니다. 그래서 “가까워지면 에너지가 내려가다가 너무 가까워지면 반발한다”를 눈으로 연결할 수 있습니다.
 
@@ -116,9 +129,14 @@ MD의 위치 에너지는 **실제 움직이는 원자 좌표에서 계산한 �
 
 ### 전자밀도도 시간에 따라 볼 수 있나?
 
+[전자밀도 MP4](results/aimd_electron_density_slice.mp4) · [생성 코드](animate_aimd_density.py) · [원자 궤적 MP4](results/aimd_collision.mp4)
+
+<details>
+<summary>전자밀도 단면 GIF 미리보기</summary>
+
 ![ORCA DFT 전자밀도의 x–z 단면을 MD 시간 순서로 표시](results/aimd_electron_density_slice.gif)
 
-[전자밀도 MP4](results/aimd_electron_density_slice.mp4) · [생성 코드](animate_aimd_density.py) · [원자 궤적 MP4](results/aimd_collision.mp4)
+</details>
 
 가능합니다. MD 좌표의 `0–60 fs` 구간에서 **14개 시점**을 골라, 각 좌표에서 ORCA의 `B3LYP-D4/def2-SVP` 전자밀도를 다시 계산했습니다. 영상은 그 밀도의 **x–z 평면 단면**을 시간 순서로 보여 줍니다. 색이 밝을수록 해당 위치의 전자밀도가 높습니다. 프레임 사이는 보간하지 않았으며, 각 프레임의 시간은 실제 MD 시간이고 재생 속도는 설명을 위한 것입니다. 이는 전자가 고전적인 입자처럼 움직이는 영상이나 실시간 전자 동역학 계산은 아닙니다.
 
@@ -154,4 +172,6 @@ py -3 animate_aimd_density.py
 
 ---
 
-**H₂O···CO₂ 계산 기록** · 실제 입력·결과·해석을 누적 · [English](README.en.md) · [맨 위로](#top)
+**H₂O···CO₂ 상호작용 계산**
+
+[맨 위로](#top) · [기초 이론](theory/README.md) · [결과 데이터](results/) · [English](README.en.md)

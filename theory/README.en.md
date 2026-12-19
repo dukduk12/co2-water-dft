@@ -1,8 +1,10 @@
-# Theory from the beginning: cheminformatics, DFT, MD, basis sets, and BSSE
+# Foundations of molecular dynamics and electronic structure
 
-[Back to the research note](../README.en.md) · [한국어](README.md)
+[Back to calculation results](../README.en.md) · [한국어](README.md)
 
 This guide introduces the ideas needed to read the H₂O···CO₂ results **one step at a time**. Follow what is held constant and what is compared before worrying about equations.
+
+**Contents** · [Terms and tools](#0-a-short-glossary) · [Interaction energy](#1-why-calculate-an-intermolecular-energy) · [Energy wells](#2-an-energy-well-and-a-stable-distance) · [DFT and density](#3-what-are-dft-and-d4) · [Basis sets](#4-why-use-a-basis-set) · [BSSE and CP](#5-bsse-why-can-a-small-basis-exaggerate-binding) · [CP correction](#6-counterpoise-correction-and-ghost-atoms) · [Reading results](#7-read-this-projects-result) · [General MD design](#8-designing-and-validating-an-md-experiment) · [Reaction paths](#9-reaction-paths-and-collision-dynamics) · [MLIPs](#10-mlips-and-active-learning) · [Videos](#11-what-do-the-videos-show)
 
 ## 0. A short glossary
 
@@ -14,7 +16,7 @@ This guide introduces the ideas needed to read the H₂O···CO₂ results **on
 | Energy units | ORCA reports Hartree (`Eh`). This repository converts using `1 Eh = 2625.499638 kJ/mol`. |
 | `SP` and `Opt` | `SP` calculates energy **at the supplied coordinates**. `Opt` moves coordinates to find a lower-energy structure. The present BSSE comparison uses `SP` throughout. |
 
-This notebook contains two kinds of calculation. The distance, orientation, and BSSE curves are **static** calculations at specified coordinates. The collision is **DFT-based MD**, updating coordinates and velocities in time.
+This project contains two kinds of calculation. The distance, orientation, and BSSE curves are **static** calculations at specified coordinates. The collision is **DFT-based MD**, updating coordinates and velocities in time.
 
 ### Three views of the same molecules
 
@@ -149,15 +151,46 @@ In the ORCA outputs, each monomer's D4 term was the same with or without its par
 
 The five underlying energies per basis set are in the [CSV](../results/bsse_basis.csv); normal termination and final ORCA energy lines are in [output excerpts](../results/bsse_basis_output_excerpts.txt). [`compare_bsse_basis.py`](../compare_bsse_basis.py) reproduces the calculations.
 
-All numbers refer to a **fixed T-shaped geometry with water O–CO₂ C distance 2.70 Å**. They are neither separately optimized geometries for each basis nor experimental binding enthalpies. See the [research note and plots](../README.en.md).
+All numbers refer to a **fixed T-shaped geometry with water O–CO₂ C distance 2.70 Å**. They are neither separately optimized geometries for each basis nor experimental binding enthalpies. See the [calculation results and plots](../README.en.md).
 
-## 8. Is the approach video a real collision?
+## 8. Designing and validating an MD experiment
 
-The [research-note GIF](../results/approach_static_scan.gif) plays the sampled coordinates **in order from far to near**. Each frame is an independent `SP` calculation. A real collision calculation needs initial **velocities and time steps**, then propagates atomic positions through **molecular dynamics (MD)**. See the [ORCA MD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html). The video's playback speed is not a physical molecular speed or elapsed time.
+Molecular dynamics starts from atomic positions `Rᵢ` and velocities `vᵢ`, obtains forces `Fᵢ = −∇ᵢU(R)`, and integrates `mᵢ d²Rᵢ/dt² = Fᵢ` in short time steps. The source of the force distinguishes classical MD from *ab initio* MD: a chosen force field in the first case, an electronic-structure calculation at every step in this repository. Both integrate nuclear motion classically. See the [ORCA AIMD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html).
+
+| Design choice | What to specify | Why it matters |
+| --- | --- | --- |
+| System and environment | Composition, charge, spin, solvent, boundaries and box size | Defines the physical situation being modeled |
+| Energy model | Force field and parameters, or DFT functional and basis | Determines forces, possible chemistry and cost |
+| Initial conditions | Positions, orientations, velocities or a thermal velocity distribution | Changes collision trajectories and turning points |
+| Ensemble | NVE, NVT or NPT; thermostat or barostat | Defines exchanged or conserved quantities |
+| Integration | Time step, duration, constraints and output interval | Excessive steps can cause energy drift or instability |
+| Sampling | Equilibration and independent starting states | Separates a single trajectory from averages and probabilities |
+
+A typical bulk-solution MD model may require solvent, a suitable periodic box and equilibration. Here the system contains **one isolated H₂O and one CO₂**, with a prescribed high relative approach speed over **60 fs**. There is no thermostat. The NVE trajectory permits an energy-conservation check but cannot give temperature-dependent adsorption or reaction probabilities. Varying the `0.5 fs` step and trajectory length is a useful next sensitivity check.
+
+Successful completion alone does not validate a simulation. Check coordinates, forces, energies, energy drift, unphysical short contacts and sensitivity to initial conditions. Equilibrium properties additionally need equilibration, independent samples and uncertainty estimates. The maximum total-energy change of `0.090 kJ/mol` here checks numerical behavior at this time step; it does not establish agreement with experiment or the accuracy of the electronic model.
+
+## 9. Reaction paths and collision dynamics
+
+A fixed-geometry distance scan compares energies along a selected coordinate. A **relaxed scan** constrains one coordinate while optimizing the others; our scans keep internal structures and orientation fixed. Neither scan is a trajectory in time. Studying a reaction also requires candidate reactants and products, possible paths and a transition state (TS).
+
+A mechanism study commonly optimizes structures, calculates frequencies, locates a TS, checks that its **single imaginary-frequency mode follows the proposed reaction coordinate**, and uses an intrinsic reaction coordinate (IRC) to identify the structures connected on both sides. It then compares energy and free-energy barriers. `CO₂ + H₂O → H₂CO₃` is a possible future question; our rebound trajectory provides neither carbonic-acid formation nor an activation barrier. Solvent and additional water molecules may change proton-transfer pathways and require a different model. See the [ORCA TS](https://www.faccts.de/docs/orca/6.1/tutorials/react/tsopt.html) and [IRC](https://www.faccts.de/docs/orca/6.1/tutorials/react/irc.html) tutorials.
+
+To estimate collision outcomes, vary initial speed, orientation, impact parameter and molecular rotational state across many independent trajectories. One observed rebound is one event under one initial condition, not a reaction probability or product distribution. Conventional fixed-bond force fields may not describe bond formation or breaking; reactive force fields or suitable electronic-structure forces are needed for those questions.
+
+## 10. ML potentials and active learning
+
+A machine-learning interatomic potential (MLIP) can predict energy `Eθ(R,Z)` from atomic positions `R` and atomic numbers `Z`, then obtain forces from `Fᵢ = −∂Eθ/∂Rᵢ`. The ORCA energies and forces here form a **small illustrative dataset**, not training coverage across orientations, distances and high-energy collisions. [MACE](https://github.com/ACEsuit/mace) and [NequIP](https://github.com/mir-group/nequip) are examples of MLIP implementations. [OpenMM](https://openmm.org/) has a separate role as an MD engine.
+
+Joint energy-and-force training can use a loss such as `L = λE L_E + λF L_F`. Randomly splitting adjacent MD frames leaks near-identical structures into training and test sets. Hold out independent trajectories, orientations or distance ranges instead. Evaluate forces and energies on unseen structures, long-run stability, energy conservation and plausible molecular geometries. Active learning can select uncertain structures for additional DFT calculations. **No MLIP was trained or validated in this repository.**
+
+## 11. What do the videos show?
+
+The [static-approach GIF](../results/approach_static_scan.gif) plays the sampled coordinates **in order from far to near**. Each frame is an independent `SP` calculation. A real collision calculation needs initial **velocities and time steps**, then propagates atomic positions through **molecular dynamics (MD)**. See the [ORCA MD documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html). The video's playback speed is not a physical molecular speed or elapsed time.
 
 The [actual DFT-MD video in this repository](../results/aimd_collision.mp4) takes that next step. The key relations are `force = −position gradient of energy` and `force = mass × acceleration`. After setting initial velocities, ORCA calculates forces at the current atomic geometry every `0.5 fs`, and Python updates positions and velocities from those forces. The approach and subsequent motion are thus **outcomes of the initial conditions and calculated forces**, not a prescribed path. Read the [time series of distance and energy](../results/aimd_collision_plot.png) to see speed and potential energy change together. This remains one short vacuum collision, not an average over a thermal ensemble.
 
-Classical MD usually obtains forces from a predefined potential or force field `U(r)`. This notebook instead calculates a fresh **ORCA DFT energy gradient** at each step, so it combines DFT and MD in a *Born–Oppenheimer-type DFT-MD* calculation. Nuclei move classically and electrons are approximated in the ground state for each nuclear arrangement. That also makes the [electron-density slice movie](../results/aimd_electron_density_slice.mp4) possible, but it does not simulate the electrons' real-time motion. [ORCA ab initio MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
+Classical MD usually obtains forces from a predefined potential or force field `U(r)`. This project instead calculates a fresh **ORCA DFT energy gradient** at each step, so it combines DFT and MD in a *Born–Oppenheimer-type DFT-MD* calculation. Nuclei move classically and electrons are approximated in the ground state for each nuclear arrangement. That also makes the [electron-density slice movie](../results/aimd_electron_density_slice.mp4) possible, but it does not simulate the electrons' real-time motion. [ORCA ab initio MD](https://www.faccts.de/docs/orca/7.0/manual/contents/moleculardynamics/moldyn.html)
 
 ## Connecting to cheminformatics and toxicity prediction
 
@@ -189,4 +222,4 @@ Prevent the same molecule from appearing in both training and evaluation, and as
 
 ---
 
-[Back to the research note](../README.en.md) · [한국어](README.md)
+[Back to calculation results](../README.en.md) · [한국어](README.md)

@@ -1,10 +1,12 @@
 <a id="top"></a>
 
-# H₂O···CO₂ | DFT research notebook on intermolecular interactions
+# H₂O···CO₂ | Interactions across distance, orientation, and collision
 
 > **Research question** · Where is the water–CO₂ energy well along an approach, and how do orientation, basis set, and BSSE correction change that conclusion?
 
 `ORCA 7.0.0` · `B3LYP-D4` · `def2-SVP / TZVP / TZVPD` · `Boys–Bernardi CP` · `Python` · `Matplotlib`
+
+**Contents** · [Question](#1-what-we-tested) · [Settings](#2-calculation-settings-and-rationale) · [Workflow](#3-cumulative-calculation-record) · [Results](#4-observations) · [Static video](#5-what-the-approach-animation-shows) · [Collision MD](#6-actual-molecular-dynamics-what-happens-after-impact) · [Interpretation](#7-conclusion-and-open-questions) · [Reproduce](#8-reproduction-and-sources) · [General MD theory](theory/README.en.md)
 
 **Current conclusion** · For the fixed T-shaped geometry with `def2-TZVPD`, the lowest sampled CP-corrected point is `R = 2.8 Å`, `−10.886 kJ/mol`. In a separate actual DFT-MD collision, the molecules reached a closest distance of `1.749 Å` at `43 fs` and moved apart. These answer different questions.
 
@@ -23,27 +25,25 @@ We examine the **noncovalent interaction** between one H₂O and one CO₂ molec
 
 All experiments contain **one molecule of each kind**, in vacuum, neutral and singlet. The energy curves are **static electronic-structure calculations** at specified geometries and orientations; the final collision experiment is **time-dependent DFT-MD** of the same six atoms. The model does not include a Cu-BTC crystal, many molecules in a real gas or solution, or adsorption uptake as a function of temperature and pressure.
 
-## 2. Theory and energy definitions
+## 2. Calculation settings and rationale
 
-### Reading structures versus calculating electrons
+These are the **actual settings** in the [inputs](inputs/) and [MD source](run_aimd_collision.py). The [separate theory guide](theory/README.en.md) explains general MD concepts such as force fields, ensembles, boundary conditions, and integration.
 
-| Level | Input and question | Tool in this note |
+| Item | Setting used here | Why it was chosen and what it limits |
 | --- | --- | --- |
-| **Cheminformatics** | Molecular graph, SMILES, SMARTS; which structures are present? | `RDKit` is useful for connectivity and descriptors but did not calculate these energies |
-| **Quantum chemistry/DFT** | 3D nuclear coordinates; approximate electron density, energy, and forces; why does energy depend on arrangement? | `ORCA` performed the electronic-structure calculations |
-| **Molecular dynamics (MD)** | Positions, velocities, and forces; how do atoms move in time? | `ORCA` DFT forces plus a `Python` time integrator |
-| **Visualization** | Make coordinates and density readable | `Avogadro` and `Matplotlib`; displayed bond lines may be inferred automatically |
+| System | One H₂O and one CO₂, six atoms, vacuum, charge `0`, multiplicity `1` | Small interaction model; no solvent or many-molecule average |
+| Monomer geometries | Water and CO₂ optimized with `B3LYP D4 def2-SVP Opt TightSCF` | Starting coordinates for fixed-geometry scans; the dimer was not reoptimized at every distance |
+| Initial distance and orientation | MD water O–CO₂ C `3.2 Å`, prescribed T-shaped approach | One approach direction, not a search over all orientations |
+| Initial velocity | Relative speed `0.04 Å/fs` = `4,000 m/s`, zero total linear momentum | Chosen collision condition, not a thermal velocity sample |
+| MD electronic structure | `B3LYP D4 def2-SVP TightSCF EnGrad` at every step | ORCA supplies energy and gradient; Python uses the negative gradient as force |
+| MD integration | Velocity-Verlet, `0.5 fs` per step, `120` steps = `60 fs` | A short trajectory; energy conservation checks numerical stability |
+| Motion conditions | Isolated finite system, no thermostat or barostat, NVE | No periodic cell, gas pressure, or equilibrium at an experimental temperature |
+| Fixed-geometry CP curve | T-shaped, rigid monomers, `def2-TZVPD`, nine water O–CO₂ C distances from `2.0–8.0 Å` | Compare complex and ghost-basis monomers at the same coordinates; do not equate with MD energy |
+| Basis comparison | Same T-shaped `R=2.70 Å` with `def2-SVP/TZVP/TZVPD` | Isolate basis and BSSE effects from geometry changes |
 
-The collision therefore **combines DFT and MD**. Conventional classical MD often uses a predefined force field; here, ORCA supplied a fresh electronic-structure force at each time step. The [beginner theory guide](theory/README.en.md) explains tool roles, `SP` versus `Opt`/`Freq`/`EnGrad`, and electron density versus HOMO/LUMO.
+The T-shaped scan and MD use **water O–CO₂ C distance**. The earliest distance scan instead used water O–near CO₂ O, so read axis labels before comparing numbers. These settings support an exploratory comparison; sensitivity to the functional, basis, and initial speed has not yet been measured.
 
-[Organic-chemistry intermolecular forces](https://openstax.org/books/organic-chemistry/pages/2-12-noncovalent-interactions-between-molecules) include electrostatics, dispersion, and hydrogen bonding. Linear CO₂ has zero net dipole, but still has an internal charge distribution and a quadrupole, so orientation matters. ORCA approximates electronic energy at each geometry with `B3LYP` DFT and adds a `D4` dispersion correction. **The curves are differences between total calculated energies, not dispersion-only curves.** [ORCA D4 documentation](https://www.faccts.de/docs/orca/7.0/manual/contents/modelchemistries/dispersioncorrections.html)
-
-```text
-Before correction: V(R) = E(water+CO₂; R) − E(water) − E(CO₂)
-After CP: V_CP(R) = E(water+CO₂; R) − E(water | ghost CO₂) − E(CO₂ | ghost water)
-```
-
-For the static energy curves, we hold the monomers' internal geometries fixed, vary the water O–CO₂ C distance `R`, and run a **separate single-point (SP) calculation at each sample**. `V < 0` means the combined arrangement has lower calculated energy than the isolated monomers under those settings. The low region produced by attraction and short-range repulsion is an **energy well**. Its minimum balances radial force **at that fixed orientation**; it does not mean a molecule sits motionless there at finite temperature. The [beginner's theory guide](theory/README.en.md) explains basis sets, BSSE, ghost atoms, and CP from the start.
+The static curve uses `ΔE = E(water+CO₂) − E(water) − E(CO₂)`; the CP curve evaluates isolated monomers with partner ghost basis functions. **These curves are differences in total interaction energy, not isolated dispersion contributions.** Equations and BSSE derivations are in the [theory guide](theory/README.en.md).
 
 ## 3. Cumulative calculation record
 
@@ -154,4 +154,4 @@ py -3 animate_aimd_density.py
 
 ---
 
-**H₂O···CO₂ DFT research notebook** · Current calculations, figures, and interpretation accumulate in one document · [한국어](README.md) · [Back to top](#top)
+**H₂O···CO₂ calculation record** · Inputs, results, and interpretation in one document · [한국어](README.md) · [Back to top](#top)
